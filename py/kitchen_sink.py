@@ -1,0 +1,140 @@
+#!/usr/bin/env python3
+"""kitchen_sink: throw the kitchen sink at HMM homolog recognition.
+
+See README.md and claude_plans/claude_implementation_plan.md.
+"""
+
+import argparse
+import json
+import os
+import sys
+
+import ks_deps
+import ks_fasta
+import ks_phases
+import ks_run
+import ks_tools
+
+WORK_SUBDIRS = ["hmms", "msas", "assigned", "log",
+                os.path.join("work", "input"), os.path.join("work", "init"),
+                os.path.join("work", "rounds"), os.path.join("work", "mcl"),
+                os.path.join("work", "jack"), os.path.join("work", "provisional"),
+                os.path.join("work", "accessory")]
+
+
+def parse_args():
+    p = argparse.ArgumentParser(description="kitchen_sink HMM homolog search")
+    p.add_argument("--searchdb", required=True, help="FASTA, unaligned aa sequences to search")
+    p.add_argument("--seed-seqs", help="FASTA, unaligned trusted homologs")
+    p.add_argument("--msas", help="directory of trusted MSAs (aligned FASTA)")
+    p.add_argument("--hmms", help="directory of pre-built HMMs (*.hmm)")
+    p.add_argument("--output-dir", required=True, help="must be empty or not exist")
+    p.add_argument("--resume", action="store_true",
+                   help="continue an interrupted run in --output-dir")
+    p.add_argument("--threads", type=int, default=min(os.cpu_count(), 32),
+                   help="default: number of cores, at most 32")
+
+    p.add_argument("--init-evalue", type=float, default=1.0)
+    p.add_argument("--iterate-evalue", type=float, default=1e-9)
+    p.add_argument("--search-evalue", type=float, default=1e-3)
+    p.add_argument("--accessory-search-evalue", type=float, default=1e-3)
+    p.add_argument("--weak-evalue", type=float, default=1e-3)
+    p.add_argument("--max-weak-hmms", type=int, default=20)
+    p.add_argument("--min-hmm-seqs", type=int, default=2)
+    p.add_argument("--max-rounds", type=int, default=1000)
+    p.add_argument("--hit-flank", type=int, default=50)
+    p.add_argument("--blastp-evalue", type=float, default=1e-3)
+    p.add_argument("--mcl-inflation", type=float, default=2.0)
+    p.add_argument("--jack-iters", type=int, default=5)
+    p.add_argument("--jack-evalue", type=float, default=1e-3)
+    p.add_argument("--jack-weak-seeds", action="store_true",
+                   help="also run jackhmmer on weak seeds (off by default)")
+    p.add_argument("--min-subgroup-seqs", type=int, default=5)
+    p.add_argument("--max-subgroup-pct", type=float, default=50.0)
+    p.add_argument("--min-accessory-columns", type=int, default=20)
+    p.add_argument("--max-accessory-gap-pct", type=float, default=50.0)
+    p.add_argument("--trim-gap-pct", type=float, default=90.0)
+
+    p.add_argument("--muscle", help="muscle executable (default muscle5)")
+    p.add_argument("--usearch", help="usearch executable")
+    p.add_argument("--hmmer-dir", help="directory containing HMMER executables")
+    p.add_argument("--blast-dir", help="directory containing BLAST+ executables")
+    p.add_argument("--mcl", help="mcl executable")
+    p.add_argument("--recheck-deps", action="store_true", help="rerun the dependency test")
+    args = p.parse_args()
+
+    if not args.seed_seqs and not args.msas and not args.hmms:
+        p.error("at least one of --seed-seqs, --msas or --hmms is required")
+    if args.min_hmm_seqs < 2:
+        p.error("--min-hmm-seqs must be >= 2")
+    if args.threads < 1:
+        args.threads = 1
+    return args
+
+
+def check_inputs(args):
+    for name, value in [("--searchdb", args.searchdb), ("--seed-seqs", args.seed_seqs)]:
+        if value and not os.path.isfile(value):
+            ks_fasta.fatal("%s file not found: %s" % (name, value))
+    for name, value in [("--msas", args.msas), ("--hmms", args.hmms)]:
+        if value and not os.path.isdir(value):
+            ks_fasta.fatal("%s directory not found: %s" % (name, value))
+
+
+def save_state(state):
+    f = open(os.path.join(state["out"], "work", "state.json"), "w")
+    json.dump(state, f, indent=1)
+    f.close()
+
+
+def main():
+    args = parse_args()
+    check_inputs(args)
+    ks_run.set_tool_paths(args.muscle, args.usearch, args.hmmer_dir, args.blast_dir, args.mcl)
+    ks_tools.THREADS = args.threads
+
+    if args.recheck_deps or not os.path.exists(ks_deps.OK_PATH):
+        ks_deps.run_dependency_test()
+
+    out = args.output_dir
+    state_path = os.path.join(out, "work", "state.json")
+    if args.resume:
+        if not os.path.exists(state_path):
+            ks_fasta.fatal("--resume given but %s not found" % state_path)
+        state = json.load(open(state_path))
+    else:
+        if os.path.exists(out) and len(os.listdir(out)) > 0:
+            ks_fasta.fatal("--output-dir %s exists and is not empty (use --resume to continue "
+                           "an interrupted run)" % out)
+        state = {"out": out, "done": [], "library": [], "accessory": [],
+                 "evidence": {}, "trusted_origin": {}, "weak_hmms": 0, "weak_names": [],
+                 "dbsize": 0}
+    for sub in WORK_SUBDIRS:
+        os.makedirs(os.path.join(out, sub), exist_ok=True)
+    ks_run.init_logging(os.path.join(out, "log"))
+
+    params = {}
+    for key in vars(args):
+        params[key] = getattr(args, key)
+    f = open(os.path.join(out, "log", "params.tsv"), "w")
+    for key in sorted(params):
+        f.write("%s\t%s\n" % (key, params[key]))
+    versions = ks_deps.tool_versions()
+    for name in sorted(versions):
+        f.write("version_%s\t%s\n" % (name, versions[name]))
+    f.close()
+
+    for step, function in ks_phases.PHASES:
+        if step in state["done"]:
+            ks_run.info("%s: already done, skipped" % step)
+            continue
+        ks_run.info("== phase %s" % step)
+        function(state, params)
+        state["done"].append(step)
+        save_state(state)
+        open(os.path.join(out, "log", "done." + step), "w").close()
+    ks_run.info("kitchen_sink finished, output in " + out)
+
+
+if __name__ == "__main__":
+    main()

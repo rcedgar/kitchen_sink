@@ -1,0 +1,13 @@
+tmp/
+tmp*
+*.tmp
+misc/*
+!misc/cmd.txt
+big_*
+big_*/
+__pycache__/
+*_test_output/
+~$*
+.swp
+dependency_test_output/
+RdRp_decoy_output/

@@ -1,0 +1,102 @@
+label	class	accession	length	uniprot_domains
+SRC.tk_sh2	tk_sh2	P12931	536	SH3:84-145,SH2:151-248,Protein kinase:270-523
+YES1.tk_sh2	tk_sh2	P07947	543	SH3:91-152,SH2:158-255,Protein kinase:277-530
+FYN.tk_sh2	tk_sh2	P06241	537	SH3:82-143,SH2:149-246,Protein kinase:271-524
+LCK.tk_sh2	tk_sh2	P06239	509	SH3:61-121,SH2:127-224,Protein kinase:245-498
+HCK.tk_sh2	tk_sh2	P08631	526	SH3:78-138,SH2:144-241,Protein kinase:262-515
+LYN.tk_sh2	tk_sh2	P07948	512	SH3:63-123,SH2:129-226,Protein kinase:247-501
+BLK.tk_sh2	tk_sh2	P51451	505	SH3:58-118,SH2:124-220,Protein kinase:241-494
+FGR.tk_sh2	tk_sh2	P09769	529	SH3:77-138,SH2:144-241,Protein kinase:263-516
+FRK.tk_sh2	tk_sh2	P42685	505	SH3:42-110,SH2:116-208,Protein kinase:234-491
+ABL1.tk_sh2	tk_sh2	P00519	1130	SH3:61-121,SH2:127-217,Protein kinase:242-493
+ABL2.tk_sh2	tk_sh2	P42684	1182	SH3:107-167,SH2:173-263,Protein kinase:288-539
+BTK.tk_sh2	tk_sh2	Q06187	659	PH:3-133,SH3:214-274,SH2:281-377,Protein kinase:402-655
+ITK.tk_sh2	tk_sh2	Q08881	620	PH:4-111,SH3:171-231,SH2:239-338,Protein kinase:363-615
+TEC.tk_sh2	tk_sh2	P42680	631	PH:4-111,SH3:179-239,SH2:247-345,Protein kinase:370-623
+BMX.tk_sh2	tk_sh2	P51813	675	PH:4-111,SH2:296-392,Protein kinase:417-675
+TXK.tk_sh2	tk_sh2	P42681	527	SH3:82-142,SH2:150-246,Protein kinase:271-527
+CSK.tk_sh2	tk_sh2	P41240	450	SH3:9-70,SH2:82-171,Protein kinase:195-449
+MATK.tk_sh2	tk_sh2	P42679	507	SH3:48-110,SH2:122-211,Protein kinase:235-482
+FES.tk_sh2	tk_sh2	P07332	822	F-BAR:1-260,SH2:460-549,Protein kinase:561-822
+FER.tk_sh2	tk_sh2	P16591	822	F-BAR:1-259,SH2:460-550,Protein kinase:563-816
+SYK.tk_sh2	tk_sh2	P43405	635	SH2 1:15-107,SH2 2:168-259,Protein kinase:371-631
+ZAP70.tk_sh2	tk_sh2	P43403	619	SH2 1:10-102,SH2 2:163-254,Protein kinase:338-600
+EGFR.tk_nosh2	tk_nosh2	P00533	1210	Protein kinase:712-979
+ERBB2.tk_nosh2	tk_nosh2	P04626	1255	Protein kinase:720-987
+ERBB4.tk_nosh2	tk_nosh2	Q15303	1308	Protein kinase:718-985
+INSR.tk_nosh2	tk_nosh2	P06213	1382	Fibronectin type-III 1:624-726,Fibronectin type-III 2:757-842,Fibronectin type-III 3:853-947,Protein kinase:1023-1298
+IGF1R.tk_nosh2	tk_nosh2	P08069	1367	Fibronectin type-III 1:491-609,Fibronectin type-III 2:610-708,Fibronectin type-III 3:735-828,Fibronectin type-III 4:834-927,Protein kinase:999-1274
+INSRR.tk_nosh2	tk_nosh2	P14616	1297	Fibronectin type-III 1:483-603,Fibronectin type-III 2:607-707,Fibronectin type-III 3:818-913,Protein kinase:979-1254
+FGFR1.tk_nosh2	tk_nosh2	P11362	822	Ig-like C2-type 1:25-119,Ig-like C2-type 2:158-246,Ig-like C2-type 3:255-357,Protein kinase:478-767
+FGFR2.tk_nosh2	tk_nosh2	P21802	821	Ig-like C2-type 1:25-125,Ig-like C2-type 2:154-247,Ig-like C2-type 3:256-358,Protein kinase:481-770
+FGFR3.tk_nosh2	tk_nosh2	P22607	806	Ig-like C2-type 1:24-126,Ig-like C2-type 2:151-244,Ig-like C2-type 3:253-355,Protein kinase:472-761
+FGFR4.tk_nosh2	tk_nosh2	P22455	802	Ig-like C2-type 1:22-118,Ig-like C2-type 2:152-240,Ig-like C2-type 3:249-349,Protein kinase:467-755
+PDGFRA.tk_nosh2	tk_nosh2	P16234	1089	Ig-like C2-type 1:24-113,Ig-like C2-type 2:117-201,Ig-like C2-type 3:202-306,Ig-like C2-type 4:319-410,Ig-like C2-type 5:414-517,Protein kinase:593-954
+PDGFRB.tk_nosh2	tk_nosh2	P09619	1106	Ig-like C2-type 1:33-120,Ig-like C2-type 2:129-210,Ig-like C2-type 3:214-309,Ig-like C2-type 4:331-403,Ig-like C2-type 5:416-524,Protein kinase:600-962
+KIT.tk_nosh2	tk_nosh2	P10721	976	Ig-like C2-type 1:27-112,Ig-like C2-type 2:121-205,Ig-like C2-type 3:212-308,Ig-like C2-type 4:317-410,Ig-like C2-type 5:413-507,Protein kinase:589-937
+CSF1R.tk_nosh2	tk_nosh2	P07333	972	Ig-like C2-type 1:21-104,Ig-like C2-type 2:107-197,Ig-like C2-type 3:203-290,Ig-like C2-type 4:299-399,Ig-like C2-type 5:402-502,Protein kinase:582-910
+FLT3.tk_nosh2	tk_nosh2	P36888	993	Ig-like C2-type:253-343,Protein kinase:610-943
+KDR.tk_nosh2	tk_nosh2	P35968	1356	Ig-like C2-type 1:46-110,Ig-like C2-type 2:141-207,Ig-like C2-type 3:224-320,Ig-like C2-type 4:328-414,Ig-like C2-type 5:421-548,Ig-like C2-type 6:551-660,Ig-like C2-type 7:667-753,Protein kinase:834-1162
+FLT1.tk_nosh2	tk_nosh2	P17948	1338	Ig-like C2-type 1:32-123,Ig-like C2-type 2:151-214,Ig-like C2-type 3:230-327,Ig-like C2-type 4:335-421,Ig-like C2-type 5:428-553,Ig-like C2-type 6:556-654,Ig-like C2-type 7:661-747,Protein kinase:827-1158
+FLT4.tk_nosh2	tk_nosh2	P35916	1363	Ig-like C2-type 1:30-127,Ig-like C2-type 2:151-213,Ig-like C2-type 3:219-326,Ig-like C2-type 4:331-415,Ig-like C2-type 5:422-552,Ig-like C2-type 6:555-671,Ig-like C2-type 7:678-764,Protein kinase:845-1173
+MET.tk_nosh2	tk_nosh2	P08581	1390	Sema:27-515,IPT/TIG 1:563-655,IPT/TIG 2:657-739,IPT/TIG 3:742-836,Protein kinase:1078-1345
+MST1R.tk_nosh2	tk_nosh2	Q04912	1400	Sema:31-522,IPT/TIG 1:569-671,IPT/TIG 2:684-767,IPT/TIG 3:770-860,Protein kinase:1082-1345
+RET.tk_nosh2	tk_nosh2	P07949	1114	Cadherin:168-272,Protein kinase:724-1016
+ALK.tk_nosh2	tk_nosh2	Q9UM73	1620	MAM 1:264-427,LDL-receptor class A:437-473,MAM 2:478-636,Protein kinase:1116-1392
+LTK.tk_nosh2	tk_nosh2	P29376	864	Protein kinase:510-786
+ROS1.tk_nosh2	tk_nosh2	P08922	2347	Fibronectin type-III 1:101-196,Fibronectin type-III 2:197-285,Fibronectin type-III 3:557-671,Fibronectin type-III 4:947-1042,Fibronectin type-III 5:1043-1150,Fibronectin type-III 6:1450-1556,Fibronectin type-III 7:1557-1656,Fibronectin type-III 8:1658-1751,Fibronectin type-III 9:1752-1854,Protein kinase:1945-2222
+NTRK1.tk_nosh2	tk_nosh2	P04629	796	LRRCT:148-193,Ig-like C2-type 1:194-283,Ig-like C2-type 2:299-365,Protein kinase:510-781
+NTRK2.tk_nosh2	tk_nosh2	Q16620	822	LRRNT:32-61,LRRCT:148-196,Ig-like C2-type 1:197-282,Ig-like C2-type 2:295-365,Protein kinase:538-807
+NTRK3.tk_nosh2	tk_nosh2	Q16288	839	LRRCT:160-209,Ig-like C2-type 1:210-300,Ig-like C2-type 2:309-382,Protein kinase:538-839
+EPHA2.tk_nosh2	tk_nosh2	P29317	976	Eph LBD:28-206,Fibronectin type-III 1:328-432,Fibronectin type-III 2:438-529,Protein kinase:613-875,SAM:904-968
+EPHA4.tk_nosh2	tk_nosh2	P54764	986	Eph LBD:30-209,Fibronectin type-III 1:328-439,Fibronectin type-III 2:440-537,Protein kinase:621-882,SAM:911-975
+EPHB2.tk_nosh2	tk_nosh2	P29323	1055	Eph LBD:20-202,Fibronectin type-III 1:324-434,Fibronectin type-III 2:435-530,Protein kinase:621-884,SAM:913-977
+EPHB4.tk_nosh2	tk_nosh2	P54760	987	Eph LBD:17-202,Fibronectin type-III 1:323-432,Fibronectin type-III 2:436-529,Protein kinase:615-899,SAM:907-971
+TIE1.tk_nosh2	tk_nosh2	P35590	1138	Ig-like C2-type 1:43-105,EGF-like 1:214-256,EGF-like 2:258-303,EGF-like 3:305-345,Ig-like C2-type 2:372-426,Fibronectin type-III 1:446-545,Fibronectin type-III 2:548-642,Fibronectin type-III 3:646-739,Protein kinase:839-1118
+TEK.tk_nosh2	tk_nosh2	Q02763	1124	Ig-like C2-type 1:44-123,EGF-like 1:210-252,EGF-like 2:254-299,EGF-like 3:301-341,Ig-like C2-type 2:350-440,Fibronectin type-III 1:447-541,Fibronectin type-III 2:545-636,Fibronectin type-III 3:641-735,Protein kinase:824-1096
+DDR1.tk_nosh2	tk_nosh2	Q08345	913	F5/8 type C:31-185,Protein kinase:610-905
+DDR2.tk_nosh2	tk_nosh2	Q16832	855	F5/8 type C:30-185,Protein kinase:563-849
+AXL.tk_nosh2	tk_nosh2	P30530	894	Ig-like C2-type 1:27-128,Ig-like C2-type 2:139-222,Fibronectin type-III 1:227-331,Fibronectin type-III 2:336-428,Protein kinase:536-807
+MERTK.tk_nosh2	tk_nosh2	Q12866	999	Ig-like C2-type 1:81-186,Ig-like C2-type 2:197-273,Fibronectin type-III 1:286-381,Fibronectin type-III 2:386-484,Protein kinase:587-858
+TYRO3.tk_nosh2	tk_nosh2	Q06418	890	Ig-like C2-type 1:41-128,Ig-like C2-type 2:139-220,Fibronectin type-III 1:227-320,Fibronectin type-III 2:325-416,Protein kinase:518-790
+MUSK.tk_nosh2	tk_nosh2	O15146	869	Ig-like 1:28-116,Ig-like 2:121-205,Ig-like 3:212-302,FZ:312-450,Protein kinase:575-856
+ROR1.tk_nosh2	tk_nosh2	Q01973	937	Ig-like C2-type:42-147,FZ:165-299,Kringle:312-391,Protein kinase:473-746
+ROR2.tk_nosh2	tk_nosh2	Q01974	943	Ig-like C2-type:55-145,FZ:169-303,Kringle:316-394,Protein kinase:473-746
+PTK2.tk_nosh2	tk_nosh2	Q05397	1052	FERM:35-355,Protein kinase:422-680,Focal AT:914-1045
+PTK2B.tk_nosh2	tk_nosh2	Q14289	1009	FERM:39-359,Protein kinase:425-683,Focal AT:870-1000
+GRB2.sh2_only	sh2_only	P62993	217	SH3 1:1-58,SH2:60-152,SH3 2:156-215
+GRB7.sh2_only	sh2_only	Q14451	532	Ras-associating:100-186,PH:229-338,SH2:431-527
+GRB10.sh2_only	sh2_only	Q13322	594	Ras-associating:166-250,PH:290-399,SH2:493-574
+NCK1.sh2_only	sh2_only	P16333	377	SH3 1:2-61,SH3 2:106-165,SH3 3:190-252,SH2:282-376
+NCK2.sh2_only	sh2_only	O43639	380	SH3 1:2-61,SH3 2:111-170,SH3 3:195-257,SH2:285-380
+CRK.sh2_only	sh2_only	P46108	304	SH2:13-118,SH3 1:132-192,SH3 2:235-296
+CRKL.sh2_only	sh2_only	P46109	303	SH2:14-102,SH3 1:123-183,SH3 2:235-296
+SHC1.sh2_only	sh2_only	P29353	583	PID:156-339,SH2:488-579
+PTPN11.sh2_only	sh2_only	Q06124	593	SH2 1:6-102,SH2 2:112-216,Tyrosine-protein phosphatase:247-517
+PTPN6.sh2_only	sh2_only	P29350	595	SH2 1:4-100,SH2 2:110-213,Tyrosine-protein phosphatase:244-515
+PLCG1.sh2_only	sh2_only	P19174	1290	PH 1:27-142,EF-hand:152-187,PI-PLC X-box:320-464,PH 2; first part:489-523,SH2 1:550-657,SH2 2:668-756,SH3:791-851,PH 2; second part:895-931,PI-PLC Y-box:953-1070,C2:1071-1194
+PLCG2.sh2_only	sh2_only	P16885	1265	PH:20-131,PI-PLC X-box:312-456,SH2 1:532-635,SH2 2:646-735,SH3:769-829,PI-PLC Y-box:930-1044,C2:1038-1169
+STAT1.sh2_only	sh2_only	P42224	750	SH2:573-670
+STAT3.sh2_only	sh2_only	P40763	770	SH2:580-670
+STAT5A.sh2_only	sh2_only	P42229	794	SH2:589-686
+VAV1.sh2_only	sh2_only	P15498	845	Calponin-homology (CH):1-119,DH:194-373,PH:402-504,SH3 1:592-660,SH2:671-765,SH3 2:782-842
+SH2B1.sh2_only	sh2_only	Q9NRF2	756	PH:267-376,SH2:527-625
+SH2D1A.sh2_only	sh2_only	O60880	128	SH2:6-104
+SOCS3.sh2_only	sh2_only	O14543	225	SH2:46-142,SOCS box:177-224
+PIK3R1.sh2_only	sh2_only	P27986	724	SH3:3-79,Rho-GAP:113-301,SH2 1:333-428,SH2 2:624-718
+RASA1.sh2_only	sh2_only	P20936	1047	SH2 1:181-272,SH3:279-341,SH2 2:351-441,PH:474-577,C2:577-690,Ras-GAP:764-974
+BLNK.sh2_only	sh2_only	Q8WV28	456	SH2:346-453
+LCP2.sh2_only	sh2_only	Q13094	533	SAM:15-81,SH2:422-530
+SLA.sh2_only	sh2_only	Q13239	276	SH3:22-82,SH2:84-175
+ACTB.negative	negative	P60709	375	
+GAPDH.negative	negative	P04406	335	
+HBB.negative	negative	P68871	147	Globin:3-147
+ALB.negative	negative	P02768	609	Albumin 1:19-210,Albumin 2:211-403,Albumin 3:404-601
+TUBB.negative	negative	P07437	444	
+CALM1.negative	negative	P0DP23	149	EF-hand 1:8-43,EF-hand 2:44-79,EF-hand 3:81-116,EF-hand 4:117-149
+LYZ.negative	negative	P61626	148	C-type lysozyme:19-148
+MB.negative	negative	P02144	154	Globin:2-148
+ENO1.negative	negative	P06733	434	
+PGK1.negative	negative	P00558	417	
+TPI1.negative	negative	P60174	249	
+CA2.negative	negative	P00918	260	Alpha-carbonic anhydrase:3-259
