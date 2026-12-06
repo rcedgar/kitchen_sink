@@ -17,8 +17,9 @@ import ks_fasta
 import ks_parse
 
 
-def origin_class(origin):
+def origin_class(origin, libname=""):
     """roundN -> round, mcl12 -> mcl, msa_X -> msa_, hmm_X -> hmm_, etc."""
+    origin = ks_parse.strip_libname(origin, libname)
     if origin.startswith("msa_"):
         return "msa_"
     if origin.startswith("hmm_"):
@@ -61,6 +62,7 @@ def main():
     p.add_argument("--update", action="store_true", help="rewrite the baseline")
     args = p.parse_args()
     out = args.output_dir
+    libname = ks_parse.read_libname(out)
 
     rows = read_tsv(os.path.join(out, "kitchen_sink.tsv"))
     tsv_labels = set()
@@ -81,7 +83,7 @@ def main():
     # 2. input HMM hits are kept
     input_hits = set()
     for row in ks_parse.read_domtbl(os.path.join(out, "work", "library_db.domtbl")):
-        if row["hmm"].startswith("hmm_"):
+        if ks_parse.strip_libname(row["hmm"], libname).startswith("hmm_"):
             input_hits.add(row["target"])
     missing = 0
     for label in input_hits:
@@ -105,7 +107,7 @@ def main():
     # 4. counts
     counts = {"total": len(rows)}
     for row in rows:
-        for key in ["origin=" + origin_class(row["origin"]), "kind=" + row["kind"]]:
+        for key in ["origin=" + origin_class(row["origin"], libname), "kind=" + row["kind"]]:
             counts[key] = counts.get(key, 0) + 1
     counts_differ = False
     if args.update or not os.path.exists(args.baseline):

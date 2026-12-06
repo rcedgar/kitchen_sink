@@ -33,12 +33,10 @@ Prefer core Python. Prefer simple code readable by novice, avoid terse or advanc
 New code must not use exceptions (`throw`, `try` or `catch`). Avoid STL calls that can throw unless the alternative has a real performance cost. When a call may throw, guard it first with `asserta`, except in hot inner loops; `asserta` always asserts regardless of Debug or Release build. Target is Linux, aim for source and binary which is portable across platforms. ISA can assume AVX2, not later.
 
 ## Repo-specific instructions for Claude
-Claude has permission to add, commit and push to the default branch (probably main).
+Claude has permission to add and commit to the default branch (probably main). Do not push unless prompted.
 
 When writing a plan outside plan mode, save it as `claude_plans/<short-descriptive-name>.md`. After a plan-mode plan is approved, rename its file in `claude_plans/` to a short descriptive name.
 
 Write scripts assuming current directory is bash/, so repo paths are ../DIRNAME.
-
-Do not commit unless prompted, never push.
 
 Generate README.md in repo root if not found and update as needed.

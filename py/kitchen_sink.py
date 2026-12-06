@@ -7,11 +7,14 @@ See README.md and claude_plans/claude_implementation_plan.md.
 import argparse
 import json
 import os
+import re
 import sys
+import time
 
 import ks_deps
 import ks_fasta
 import ks_phases
+import ks_report
 import ks_run
 import ks_tools
 
@@ -31,6 +34,8 @@ def parse_args():
     p.add_argument("--output-dir", required=True, help="must be empty or not exist")
     p.add_argument("--resume", action="store_true",
                    help="continue an interrupted run in --output-dir")
+    p.add_argument("--libname", default="",
+                   help="prefix for all HMM names, e.g. Obelisk_")
     p.add_argument("--threads", type=int, default=min(os.cpu_count(), 32),
                    help="default: number of cores, at most 32")
 
@@ -67,6 +72,8 @@ def parse_args():
         p.error("at least one of --seed-seqs, --msas or --hmms is required")
     if args.min_hmm_seqs < 2:
         p.error("--min-hmm-seqs must be >= 2")
+    if not re.match(r"^[A-Za-z0-9_.-]*$", args.libname):
+        p.error("--libname may only contain letters, digits, '_', '.' and '-'")
     if args.threads < 1:
         args.threads = 1
     return args
@@ -102,13 +109,18 @@ def main():
         if not os.path.exists(state_path):
             ks_fasta.fatal("--resume given but %s not found" % state_path)
         state = json.load(open(state_path))
+        if state.get("libname", "") != args.libname:
+            ks_fasta.fatal("--libname differs from the interrupted run (%s)"
+                           % state.get("libname", ""))
     else:
         if os.path.exists(out) and len(os.listdir(out)) > 0:
             ks_fasta.fatal("--output-dir %s exists and is not empty (use --resume to continue "
                            "an interrupted run)" % out)
         state = {"out": out, "done": [], "library": [], "accessory": [],
                  "evidence": {}, "trusted_origin": {}, "weak_hmms": 0, "weak_names": [],
-                 "dbsize": 0}
+                 "dbsize": 0, "libname": args.libname, "fate": {}, "stats": {},
+                 "round_qc": [], "timings": []}
+    ks_phases.LIBNAME = args.libname
     for sub in WORK_SUBDIRS:
         os.makedirs(os.path.join(out, sub), exist_ok=True)
     ks_run.init_logging(os.path.join(out, "log"))
@@ -124,12 +136,15 @@ def main():
         f.write("version_%s\t%s\n" % (name, versions[name]))
     f.close()
 
-    for step, function in ks_phases.PHASES:
+    phases = ks_phases.PHASES + [("report", ks_report.phase_report)]
+    for step, function in phases:
         if step in state["done"]:
             ks_run.info("%s: already done, skipped" % step)
             continue
         ks_run.info("== phase %s" % step)
+        t0 = time.time()
         function(state, params)
+        state["timings"].append([step, time.time() - t0])
         state["done"].append(step)
         save_state(state)
         open(os.path.join(out, "log", "done." + step), "w").close()

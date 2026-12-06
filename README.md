@@ -20,6 +20,7 @@ python3 py/kitchen_sink.py \
     --msas DIR              # trusted MSAs (*.afa *.fa *.fasta *.aln)
     --hmms DIR              # pre-built HMMs (*.hmm)
     --output-dir DIR        # required; must be empty or not exist
+    [--libname PREFIX]      # prefix for all HMM names, e.g. Obelisk_
     [--threads N] [--resume] [tuning options, see --help]
 ```
 
@@ -49,6 +50,10 @@ On first use, every command line is tested on `dependency_test/`, and the result
 OUTPUTDIR/
     kitchen_sink.tsv     one row per putative homolog
     kitchen_sink.faa     full-length sequences, defline annotated origin=;hmm=;kind=;support=;evalue=;target_hmm=;
+    summary_report.txt   summary statistics and QC notes for review
+    hmm_stats.tsv        per HMM: class, support, length, nseq, searchdb hits, best-HMM count
+    stragglers.faa       seed-pool sequences that ended up in no round/MCL/jackhmmer HMM
+                         (defline: reason=;evidence=;trusted=;in_output=;)
     hmms/                one NAME.hmm per HMM, library.hmm (all), accessory.hmm
     msas/                seed MSA for each HMM built by the pipeline
     assigned/            NAME.faa (envelope +/- flank) and NAME.a2m per HMM
@@ -72,7 +77,7 @@ OUTPUTDIR/
 
 All HMMER E-values use `-Z` set to the number of searchdb sequences, so they can be compared across HMMs and steps.
 
-HMM names:
+HMM names (all prefixed with `--libname` if given; the regression tests use `RdRp_` and `dAg_`):
 - `msa_X` is built from input MSA X.
 - `hmm_X` is input HMM X.
 - `round0` is built from all trusted sequences.

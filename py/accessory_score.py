@@ -65,6 +65,7 @@ def main():
     p.add_argument("--truth", required=True)
     args = p.parse_args()
     out = args.output_dir
+    libname = ks_parse.read_libname(out)
 
     truth = {}
     for row in read_tsv(args.truth):
@@ -116,7 +117,7 @@ def main():
             per_hmm[name].append((label, hits[label][name]))
     print("%-6s %-10s %-7s %5s %6s  %-28s %s" % ("hmm", "source", "type", "nseq", "hits",
                                                 "domains hit (count)", "classes hit (count)"))
-    for name in sorted(sources, key=lambda n: int(n[3:])):
+    for name in sorted(sources, key=lambda n: int(ks_parse.strip_libname(n, libname)[3:])):
         src = sources[name]
         domain_counts = {}
         class_counts = {}

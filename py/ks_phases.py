@@ -18,6 +18,25 @@ from ks_run import info, warn
 
 MSA_EXTENSIONS = [".afa", ".fa", ".fasta", ".aln"]
 
+# Prefix for all HMM names (--libname), set by kitchen_sink.py.
+LIBNAME = ""
+
+
+def lib(name):
+    """Full HMM name: library prefix + name."""
+    return LIBNAME + name
+
+
+def base(name):
+    """HMM name without the library prefix."""
+    return ks_parse.strip_libname(name, LIBNAME)
+
+
+def set_fate(state, label, fate):
+    """Record what happened to a seed-pool sequence (first fate wins)."""
+    if label not in state["fate"]:
+        state["fate"][label] = fate
+
 
 # ---------------------------------------------------------------------------
 # Paths and small helpers
@@ -51,7 +70,7 @@ def number_suffix(name, prefix):
 
 
 def is_accessory(name):
-    return number_suffix(name, "acc") is not None
+    return number_suffix(base(name), "acc") is not None
 
 
 def is_target(name):
@@ -60,6 +79,7 @@ def is_target(name):
 
 def hmm_priority(name):
     """Sort key giving the origin priority of an HMM name (lower is higher)."""
+    name = base(name)
     if name.startswith("msa_"):
         return (2, 0, name)
     if name.startswith("hmm_"):
@@ -172,7 +192,7 @@ def phase_prepare(state, params):
     # sequences without gaps become trusted sequences.
     if params["msas"]:
         for filename in sorted(os.listdir(params["msas"])):
-            base, ext = os.path.splitext(filename)
+            stem, ext = os.path.splitext(filename)
             if ext not in MSA_EXTENSIONS:
                 continue
             msa_path = os.path.join(params["msas"], filename)
@@ -187,7 +207,7 @@ def phase_prepare(state, params):
             for label, seq in aligned:
                 if len(seq) != len(aligned[0][1]):
                     ks_fasta.fatal("Rows of MSA %s have different lengths" % msa_path)
-            name = "msa_" + safe_name(base)
+            name = lib("msa_" + safe_name(stem))
             if name in state["library"]:
                 ks_fasta.fatal("Two MSAs map to the same HMM name " + name)
             afa = os.path.join(input_dir, name + ".afa")
@@ -205,10 +225,10 @@ def phase_prepare(state, params):
             if not filename.endswith(".hmm"):
                 continue
             for model_name, text in ks_parse.split_hmm_file(os.path.join(params["hmms"], filename)):
-                name = "hmm_" + safe_name(model_name)
+                name = lib("hmm_" + safe_name(model_name))
                 n = 2
                 while name in state["library"]:
-                    name = "hmm_%s_%d" % (safe_name(model_name), n)
+                    name = lib("hmm_%s_%d" % (safe_name(model_name), n))
                     n += 1
                 f = open(hmm_path(state, name), "w")
                 f.write(ks_parse.rename_hmm_text(text, name))
@@ -265,7 +285,7 @@ def phase_init(state, params):
         ks_tools.cluster_representatives(trusted_faa, 0.9, trusted90_faa,
                                          os.path.join(work, "trusted90.uc"), "init")
         trusted90 = ks_fasta.read_fasta(trusted90_faa)
-        build_from_seqs(state, trusted90, "round0", work, "init")
+        build_from_seqs(state, trusted90, lib("round0"), work, "init")
         for label, seq in trusted90:
             pool.append((label, seq))
             evidence[label] = 0.0
@@ -316,6 +336,12 @@ def phase_init(state, params):
         if state["evidence"][label] > params["weak_evalue"]:
             n_weak += 1
     n_hits90 = len(pool) - count_trusted(pool, trusted_labels)
+    state["stats"]["init_hmms"] = len(init_names)
+    state["stats"]["init_hits"] = len(hit_records)
+    state["stats"]["init_hits90"] = n_hits90
+    state["stats"]["pool"] = len(pool)
+    state["stats"]["pool_trusted"] = len(pool) - n_hits90
+    state["stats"]["pool_weak"] = n_weak
     info("init: %d initial HMMs, %d searchdb hits, %d after 90%% clustering, "
          "seed pool %d (%d weak)" % (len(init_names), len(hit_records), n_hits90,
                                      len(pool), n_weak))
@@ -336,10 +362,12 @@ def count_trusted(records, trusted_labels):
 def phase_rounds(state, params):
     work = path(state, "work", "rounds")
     n = 1
+    stop_reason = ""
     while True:
         seeds_faa = os.path.join(work, "round%d_seeds.faa" % n)
         seeds = ks_fasta.read_fasta(seeds_faa)
         if len(seeds) < params["min_hmm_seqs"]:
+            stop_reason = "pool smaller than --min-hmm-seqs"
             break
         clusters = ks_tools.cluster(seeds_faa, 0.5, os.path.join(work, "round%d_c50.faa" % n),
                                     os.path.join(work, "round%d_c50.uc" % n), "rounds")
@@ -348,12 +376,13 @@ def phase_rounds(state, params):
             if len(c) > len(biggest):
                 biggest = c
         if len(biggest) < params["min_hmm_seqs"]:
+            stop_reason = "largest 50% cluster smaller than --min-hmm-seqs"
             break
         big = select(seeds, biggest)
         ks_fasta.write_fasta(os.path.join(work, "round%d_big50.faa" % n), big)
 
         removed = set(biggest)
-        name = "round%d" % n
+        name = lib("round%d" % n)
         if weak_cap_allows(state, params, biggest, name):
             build_from_seqs(state, big, name, work, "rounds")
             rows = ks_tools.search(hmm_path(state, name), seeds_faa, params["iterate_evalue"],
@@ -369,17 +398,29 @@ def phase_rounds(state, params):
             if not_hit > 0:
                 warn("%s: %d of %d big50 members not hit by %s at E <= %g"
                      % (name, not_hit, len(biggest), name, params["iterate_evalue"]))
+            state["round_qc"].append([name, len(biggest), not_hit, len(hit_labels | set(biggest))])
+            for label in biggest:
+                set_fate(state, label, name + ":seed")
+            for label in hit_labels:
+                set_fate(state, label, name + ":hit")
             removed = removed | hit_labels
             info("%s: big50 %d, removed %d, pool left %d"
                  % (name, len(biggest), len(removed), len(seeds) - len(removed)))
+        else:
+            for label in biggest:
+                set_fate(state, label, "weak_skipped:" + name)
         next_seeds = remove(seeds, removed)
         ks_fasta.write_fasta(os.path.join(work, "round%d_seeds.faa" % (n + 1)), next_seeds)
         n += 1
         if n > params["max_rounds"]:
             warn("--max-rounds %d reached" % params["max_rounds"])
+            stop_reason = "--max-rounds reached"
             break
 
     last = os.path.join(work, "round%d_seeds.faa" % n)
+    state["stats"]["rounds"] = n - 1
+    state["stats"]["rounds_stop_reason"] = stop_reason
+    state["stats"]["leftover"] = len(ks_fasta.read_fasta(last))
     shutil.copyfile(last, os.path.join(work, "leftover_seeds.faa"))
     info("rounds: %d rounds, %d leftover seeds"
          % (n - 1, len(ks_fasta.read_fasta(last))))
@@ -450,12 +491,15 @@ def phase_mcl(state, params):
             continue
         for label in members:
             in_cluster.add(label)
-        name = "mcl%d" % k
+        name = lib("mcl%d" % k)
         if not weak_cap_allows(state, params, members, name):
             for label in members:
                 skipped.add(label)
+                set_fate(state, label, "weak_skipped:" + name)
             continue
         build_from_seqs(state, select(leftover, members), name, work, "mcl")
+        for label in members:
+            set_fate(state, label, name + ":seed")
         n_built += 1
 
     jack_seeds = []
@@ -463,6 +507,10 @@ def phase_mcl(state, params):
         if label not in in_cluster and label not in skipped:
             jack_seeds.append((label, seq))
     ks_fasta.write_fasta(jack_seeds_faa, jack_seeds)
+    state["stats"]["mcl_edges"] = n_edges
+    state["stats"]["mcl_clusters"] = len(clusters)
+    state["stats"]["mcl_built"] = n_built
+    state["stats"]["jack_seeds"] = len(jack_seeds)
     info("mcl: %d edges, %d clusters, %d HMMs built, %d singletons for jackhmmer"
          % (n_edges, len(clusters), n_built, len(jack_seeds)))
 
@@ -482,9 +530,11 @@ def phase_jack(state, params):
         seed_is_weak = is_weak(state, params, [label])
         if seed_is_weak and not params["jack_weak_seeds"]:
             warn("weak_skipped jackhmmer seed %s: weak seeds need --jack-weak-seeds" % label)
+            set_fate(state, label, "weak_skipped:jackhmmer")
             continue
         if seed_is_weak and state["weak_hmms"] >= params["max_weak_hmms"]:
             warn("weak_skipped jackhmmer seed %s: weak-HMM cap reached" % label)
+            set_fate(state, label, "weak_skipped:jackhmmer_cap")
             continue
         query_faa = os.path.join(work, "query%d.faa" % i)
         ks_fasta.write_fasta(query_faa, [(label, seq)])
@@ -493,6 +543,7 @@ def phase_jack(state, params):
                                        params["jack_evalue"], state["dbsize"], chk_prefix,
                                        os.path.join(work, "query%d.domtbl" % i), "jack")
         if final_hmm is None:
+            set_fate(state, label, "jackhmmer_no_checkpoint")
             continue
         # Keep the HMM only if it finds something other than its own query.
         rows = ks_tools.search(final_hmm, searchdb_faa, params["jack_evalue"], state["dbsize"],
@@ -503,8 +554,9 @@ def phase_jack(state, params):
                 found_other = True
                 break
         if not found_other:
+            set_fate(state, label, "jackhmmer_found_only_itself")
             continue
-        name = "jack%d" % k
+        name = lib("jack%d" % k)
         if seed_is_weak:
             state["weak_hmms"] += 1
             state["weak_names"].append(name)
@@ -513,7 +565,9 @@ def phase_jack(state, params):
         f.write(ks_parse.rename_hmm_text(text, name))
         f.close()
         state["library"].append(name)
+        set_fate(state, label, name + ":seed")
         k += 1
+    state["stats"]["jack_kept"] = k
     info("jack: %d HMMs kept" % k)
 
 
@@ -701,7 +755,7 @@ def phase_accessory(state, params):
                     candidates.append(("insert_split", pos_from, pos_to,
                                        select(segments, members)))
         for kind, pos_from, pos_to, segments in candidates:
-            name = "acc%d" % len(acc_names)
+            name = lib("acc%d" % len(acc_names))
             faa = os.path.join(work, name + ".faa")
             raw_afa = os.path.join(work, name + "_raw.afa")
             ks_fasta.write_fasta(faa, segments)

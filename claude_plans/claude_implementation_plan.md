@@ -372,6 +372,11 @@ Unit tests for the parsers and for `find_accessory_domains.py` use tiny hand-mad
     - On RdRp_test this raises the number of accessory HMMs from 34 to 112. The output is unchanged, and the run takes about 35 s longer.
 12. **Accessory test** (`accessory_test/`, `bash/accessory_test.bash`): tyrosine kinases with and without SH2, SH2-only proteins and unrelated negatives, from UniProt. 22 of 24 SH2-only proteins are found through an SH2 accessory HMM, with 0 false positives.
 
+13. **`--libname PREFIX`** is added to every HMM name. Code that classifies HMMs strips the prefix (`ks_parse.strip_libname`), and the helper scripts read it from `work/state.json`. The regression tests use `RdRp_` and `dAg_`.
+14. **New final phase `report`** (`py/ks_report.py`) writes `summary_report.txt`, `hmm_stats.tsv` and `stragglers.faa`.
+    - The phases record each seed-pool sequence's fate in `state["fate"]`, plus run statistics in `state["stats"]`, round QC in `state["round_qc"]` and phase timings in `state["timings"]`.
+    - A straggler is a seed-pool sequence that is in no round, MCL or jackhmmer seed MSA and was not removed as a round-HMM hit. round0 does not count, because it contains every trusted representative.
+
 Results are in README.md. Summary:
 - RdRp recall is 99.3%, against 27.9% for the input Pfam HMM alone.
 - 0 decoys are reported.

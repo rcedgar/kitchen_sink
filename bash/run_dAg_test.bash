@@ -10,6 +10,7 @@ python3 ../py/kitchen_sink.py \
 	--seed-seqs ../dAg_test/seed_seqs.fa \
 	--msas ../dAg_test/msas \
 	--hmms ../dAg_test/hmms \
+	--libname dAg_ \
 	--output-dir ../dAg_test_output \
 	"$@"
 

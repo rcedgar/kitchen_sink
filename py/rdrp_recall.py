@@ -30,10 +30,11 @@ def main():
     for label, seq in ks_fasta.read_fasta(args.searchdb):
         db_labels.append(label)
 
+    libname = ks_parse.read_libname(args.output_dir)
     input_hmm_hits = set()
     domtbl = os.path.join(args.output_dir, "work", "library_db.domtbl")
     for row in ks_parse.read_domtbl(domtbl):
-        if row["hmm"].startswith("hmm_"):
+        if ks_parse.strip_libname(row["hmm"], libname).startswith("hmm_"):
             input_hmm_hits.add(row["target"])
 
     kind = {}

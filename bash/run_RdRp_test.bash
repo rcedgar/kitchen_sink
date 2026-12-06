@@ -10,6 +10,7 @@ python3 ../py/kitchen_sink.py \
 	--seed-seqs ../RdRp_test/seed_seqs.fa \
 	--msas ../RdRp_test/msas \
 	--hmms ../RdRp_test/hmms \
+	--libname RdRp_ \
 	--output-dir ../RdRp_test_output \
 	"$@"
 

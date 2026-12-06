@@ -1,5 +1,7 @@
 """Parsers for output files of external tools."""
 
+import os
+
 
 def read_uc(path):
     """Parse a usearch UC file.
@@ -185,3 +187,17 @@ def rename_hmm_text(text, new_name):
             line = "NAME  " + new_name + "\n"
         out.append(line)
     return "".join(out)
+
+
+def strip_libname(name, libname):
+    """HMM name without the --libname prefix (unchanged if no prefix)."""
+    if libname != "" and name.startswith(libname):
+        return name[len(libname):]
+    return name
+
+
+def read_libname(output_dir):
+    """The --libname of a kitchen_sink run, from work/state.json."""
+    import json
+    state = json.load(open(os.path.join(output_dir, "work", "state.json")))
+    return state.get("libname", "")
