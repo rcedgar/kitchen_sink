@@ -69,6 +69,35 @@ Server: 128 cores, all 8 families run concurrently.
 
 **pospi.** 15 ROD hits and 27 HMMs. This is the result you would expect if pospiviroid "ORFs" are not real proteins, so pospi acts as a near-negative control. 13 of the 116 seeds are hit by no HMM.
 
+## Ribozymes on the new hits
+
+The 89,051 new ROD hits lie on **54,801 ROD contigs**. These contigs (from `ROD_v1.1.fa`) were searched with `cmsearch` using the 30-model ribozyme library `small-2026-11-06.cm`. Contigs with ribozyme hits on both strands ("ambisense") were then found with `~/rce_assiniboine/py/dv_find_ambisense_rbzs.py`. The script is `bash/assiniboine_rbz.bash`, and the output is in `assiniboine/rbz/`.
+
+- **11,247 contigs** have at least one ribozyme hit and **9,316 are ambisense**. **7,857 are ambisense with both hits at E ≤ 1e-3** ("strict"). 89% of all ribozyme hits are hammerhead (`hhr_all_270322`).
+- E-values here are for the 72 Mb subset searched, so they are about 66× smaller than ROD-wide E-values would be. As a check, the existing ROD-wide cmsearch (`big_output/ROD_v1.1_cmsearch_small-2026-11-06.tbl`) gives 7,448 ambisense contigs among these 54,801. 7,447 of those are also found here, so the strict count is the conservative figure to quote.
+
+| family | new hits | contigs | with ribozyme | ambisense | ambisense, strict |
+|---|---|---|---|---|---|
+| ribozy | 21,410 | 13,584 | 10,158 | 8,544 | 7,249 |
+| uncvir | 17,235 | 13,681 | 4,471 | 3,511 | 2,964 |
+| obelisk | 24,595 | 19,521 | 3,297 | 2,558 | 2,180 |
+| avsun | 3,541 | 2,462 | 2,149 | 1,535 | 1,283 |
+| ambi | 10,142 | 8,488 | 910 | 812 | 656 |
+| uncsat | 12,000 | 11,410 | 513 | 323 | 247 |
+| mito | 113 | 62 | 23 | 22 | 19 |
+| pospi | 15 | 15 | 0 | 0 | 0 |
+| **all (distinct contigs)** | 89,051 | 54,801 | 11,247 | 9,316 | 7,857 |
+
+A contig can carry hits from more than one family, so family rows do not add up to the total.
+
+**What this says about the candidate discoveries.** The large single-HMM expansions split into two groups.
+
+- **Supported by ambisense ribozymes.** avsun_jack46: 1,106 of 2,167 contigs (51%) are strict ambisense. avsun_jack35: 495 of 859 (58%). ribozy_round10: 493 of 960 (51%). The two avsun HMMs come from one "avsun" genome. Most of the ROD circles they hit carry hammerhead-type ribozymes on both strands, which is what viroid-like elements look like. This makes them strong candidates for a large, previously unrecognised group.
+- **No ambisense ribozymes at all.** ambi_round85 (0 of 2,010 contigs), uncsat_jack13 (0 of 5,448), uncsat_jack17 (0 of 2,305), uncvir_mcl41 (0 of 4,276), uncvir_round50 (0 of 3,277) and obelisk_round14 (0 of 1,632). These expansions are not on ribozyme-bearing circles. They may be proteins of other element types, or of cellular origin, and would need verification by other means.
+- The input Oblin1 and Oblin2 HMMs are also almost never on ambisense contigs: Oblin1 2 of 1,802, Oblin2 0 of 195. The new obelisk ambisense contigs come from round HMMs such as round8, round15 and round57 (53–71% strict).
+
+Per-HMM counts are in `assiniboine/rbz/rbz.hmm.tsv`. Ambisense contigs, with their ribozymes, families, ORFs and best HMMs, are in `rbz.contigs.tsv`.
+
 ## Problems and changes made during the run
 
 All code changes are committed in the kitchen_sink repo, and the regression tests pass unchanged at 32 threads.
@@ -103,3 +132,4 @@ All code changes are committed in the kitchen_sink repo, and the regression test
   - `bash/assiniboine.bash` runs the families (`RESUME=1` resumes a run).
   - `bash/assiniboine_collect.bash` builds the summary tables.
   - `bash/diamond_prefilter_check.bash` is the DIAMOND sensitivity check.
+  - `bash/assiniboine_rbz.bash` runs the ribozyme and ambisense analysis (output in `assiniboine/rbz/`).
