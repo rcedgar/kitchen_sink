@@ -93,7 +93,7 @@ Trusted sequences are those from `--seed-seqs` and `--msas`. They always appear 
 | `--weak-evalue` | 1e-3 | a pool sequence recruited with E above this is "weak" |
 | `--max-weak-hmms` | 20 | cap on HMMs built only from weak sequences |
 | `--min-hmm-seqs` | 2 | minimum group size to build an HMM (round, MCL) |
-| `--max-rounds` | 1000 | safety cap on Iterate |
+| `--max-rounds` | 100 | cap on Iterate rounds (one HMM per round); was 1000 |
 | `--hit-flank` | 50 | aa added on each side of the envelope |
 | `--blastp-evalue` | 1e-3 | all-vs-all edge threshold |
 | `--mcl-inflation` | 2.0 | MCL `-I` |
