@@ -52,8 +52,8 @@ def parse_args():
                    help="continue an interrupted run in --output-dir")
     p.add_argument("--libname", default="",
                    help="prefix for all HMM names, e.g. Obelisk_")
-    p.add_argument("--threads", type=int, default=min(os.cpu_count(), 32),
-                   help="default: number of cores, at most 32")
+    p.add_argument("--threads", type=int, default=os.cpu_count(),
+                   help="default: number of cores")
 
     p.add_argument("--init-evalue", type=float, default=1.0)
     p.add_argument("--iterate-evalue", type=float, default=1e-9)
