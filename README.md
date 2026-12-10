@@ -84,7 +84,7 @@ All HMMER E-values use `-Z` set to the number of searchdb sequences, so they can
 HMM names (all prefixed with `--libname` if given; the regression tests use `RdRp_` and `dAg_`):
 - `msa_X` is built from input MSA X.
 - `hmm_X` is input HMM X.
-- `round0` is built from all trusted sequences.
+- `round0` is built from all trusted sequences (90% representatives). It is skipped if there are more than `--max-round0-seqs` (default 500) of them.
 - `roundN` are the iteration rounds.
 - `mcl<k>` come from MCL clusters.
 - `jack<k>` come from jackhmmer.

@@ -286,16 +286,24 @@ def phase_init(state, params):
         ks_tools.cluster_representatives(trusted_faa, 0.9, trusted90_faa,
                                          os.path.join(work, "trusted90.uc"), "init")
         trusted90 = ks_fasta.read_fasta(trusted90_faa)
-        build_from_seqs(state, trusted90, lib("round0"), work, "init")
+        # round0 aligns all trusted representatives, which is slow and pointless
+        # when there are many of them (e.g. all ORFs of a set of genomes).
+        if len(trusted90) <= params["max_round0_seqs"]:
+            build_from_seqs(state, trusted90, lib("round0"), work, "init")
+        else:
+            info("init: round0 skipped, %d trusted representatives > --max-round0-seqs %d"
+                 % (len(trusted90), params["max_round0_seqs"]))
         for label, seq in trusted90:
             pool.append((label, seq))
             evidence[label] = 0.0
 
     init_names = list(state["library"])
     init_hmm = os.path.join(work, "init.hmm")
-    concatenate_hmms(state, init_names, init_hmm)
-    rows = ks_tools.search(init_hmm, searchdb_faa, params["init_evalue"], state["dbsize"],
-                           os.path.join(work, "init.domtbl"), "init")
+    rows = []
+    if len(init_names) > 0:
+        concatenate_hmms(state, init_names, init_hmm)
+        rows = ks_tools.search(init_hmm, searchdb_faa, params["init_evalue"], state["dbsize"],
+                               os.path.join(work, "init.domtbl"), "init")
     hits = ks_parse.summarise_hits(rows, params["init_evalue"])
 
     db = ks_fasta.records_to_dict(ks_fasta.read_fasta(searchdb_faa))
