@@ -92,11 +92,42 @@ A contig can carry hits from more than one family, so family rows do not add up 
 
 **What this says about the candidate discoveries.** The large single-HMM expansions split into two groups.
 
-- **Supported by ambisense ribozymes.** avsun_jack46: 1,106 of 2,167 contigs (51%) are strict ambisense. avsun_jack35: 495 of 859 (58%). ribozy_round10: 493 of 960 (51%). The two avsun HMMs come from one "avsun" genome. Most of the ROD circles they hit carry hammerhead-type ribozymes on both strands, which is what viroid-like elements look like. This makes them strong candidates for a large, previously unrecognised group.
+- **Supported by ambisense ribozymes.** avsun_jack46: 1,106 of 2,167 contigs (51%) are strict ambisense. avsun_jack35: 495 of 859 (58%). ribozy_round10: 493 of 960 (51%). The two avsun HMMs come from one "avsun" genome, and most of the ROD circles they hit carry hammerhead-type ribozymes on both strands. *But see the novelty check below:* most avsun_jack46 contigs are already known as obelisk or ribozy seed proteins, so this is mostly not a new group.
 - **No ambisense ribozymes at all.** ambi_round85 (0 of 2,010 contigs), uncsat_jack13 (0 of 5,448), uncsat_jack17 (0 of 2,305), uncvir_mcl41 (0 of 4,276), uncvir_round50 (0 of 3,277) and obelisk_round14 (0 of 1,632). These expansions are not on ribozyme-bearing circles. They may be proteins of other element types, or of cellular origin, and would need verification by other means.
 - The input Oblin1 and Oblin2 HMMs are also almost never on ambisense contigs: Oblin1 2 of 1,802, Oblin2 0 of 195. The new obelisk ambisense contigs come from round HMMs such as round8, round15 and round57 (53–71% strict).
 
 Per-HMM counts are in `assiniboine/rbz/rbz.hmm.tsv`. Ambisense contigs, with their ribozymes, families, ORFs and best HMMs, are in `rbz.contigs.tsv`.
+
+## Novelty of the ambisense contigs
+
+The ORFs (≥ 50 aa) of the 9,316 ambisense contigs, 37,156 in total, were compared with all 109,317 trusted proteins of the 8 families using DIAMOND `--sensitive`. A contig is **known** if any of its ORFs matches a trusted protein at ≥ 90% identity over ≥ 90% of the ROD ORF. We skipped a nucleotide comparison: all contigs were found by HMMs, and below 90% protein identity the nucleotide identity over that ORF cannot exceed about 97% (and in practice is lower).
+
+- **6,228 contigs are known** and **3,088 are protein-novel**.
+- 2,889 are novel. **2,408** of those are also strict ambisense.
+- 137 are **borderline_partial**: a ≥ 90% identity hit covering under 90% of the ROD ORF, 79 of them at 98–100% identity. An ORF boundary changed by an indel or a stop codon could cause this, so these may be near-identical to known genomes at the nucleotide level.
+- 62 are **borderline_no_hit**: no protein hit to any trusted protein.
+- Most novel contigs have a best-hit identity of 35–70%. The histogram is in `assiniboine/novelty/protein_novel_identity_hist.png`.
+
+| family | novel | novel, strict ambisense | borderline_partial | borderline_no_hit |
+|---|---|---|---|---|
+| ribozy | 2,594 | 2,175 | 119 | 41 |
+| ambi | 693 | 571 | 2 | 3 |
+| uncvir | 484 | 367 | 32 | 18 |
+| uncsat | 116 | 67 | 0 | 1 |
+| obelisk | 103 | 95 | 16 | 0 |
+| avsun | 69 | 54 | 14 | 4 |
+| mito | 18 | 15 | 0 | 0 |
+| **all (distinct contigs)** | 2,889 | 2,408 | 137 | 62 |
+
+- **ribozy** has by far the most novel ambisense contigs. The leading HMMs are acc349 (90 contigs), round63, acc639 and round15.
+- **ambi's** novel contigs include 118 whose best HMM is the input AmRdRp HMM: 74 via the MSA, 44 via `hmm_Ambi_RdRp`. These are candidate new ambiviruses that carry an RdRp.
+- **avsun_jack46 is mostly not novel.** Its contigs match trusted obelisk proteins (1,184 contigs) and ribozy proteins (974) at ≥ 90/90. Only 10 of its contigs are novel.
+
+The full table is in `assiniboine/novelty/novel_contigs.tsv`, one row per protein-novel contig. Columns:
+- status
+- families, and best kitchen_sink HMM with its kind and E-value
+- ORF counts, best protein hit (family, label, identity, coverage, E-value)
+- ribozymes on each strand with E-values, and the strict-ambisense flag
 
 ## Problems and changes made during the run
 
@@ -133,3 +164,4 @@ All code changes are committed in the kitchen_sink repo, and the regression test
   - `bash/assiniboine_collect.bash` builds the summary tables.
   - `bash/diamond_prefilter_check.bash` is the DIAMOND sensitivity check.
   - `bash/assiniboine_rbz.bash` runs the ribozyme and ambisense analysis (output in `assiniboine/rbz/`).
+  - `bash/assiniboine_novelty.bash` (protein part), `bash/assiniboine_novelty_diamond_all.bash`, `bash/assiniboine_novelty_hist.bash` and `bash/assiniboine_novel_table.bash` run the novelty check (output in `assiniboine/novelty/`). The circuclust step in `assiniboine_novelty.bash` was stopped as too slow and is not used.
