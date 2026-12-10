@@ -21,6 +21,7 @@ RdRp_test_output
 dependency_test_output
 accessory_test_output
 RdRp_decoy_output    # negative control experiment (bash/RdRp_decoy.bash)
+assiniboine          # 8-family runs on ROD_v1.1 (bash/assiniboine.bash)
 </pre>
 
 ## Experiments
