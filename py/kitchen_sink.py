@@ -25,6 +25,22 @@ WORK_SUBDIRS = ["hmms", "msas", "assigned", "log",
                 os.path.join("work", "accessory")]
 
 
+def add_defaults_to_help(parser):
+    """Append "(default: X)" to the help text of each option that has a
+    meaningful default (not None, False or empty) and whose help does not
+    already mention its default."""
+    for action in parser._actions:
+        default = action.default
+        if default is None or default is False or default == "":
+            continue
+        if default is argparse.SUPPRESS:
+            continue
+        if action.help is None:
+            action.help = "(default: %(default)s)"
+        elif "default" not in action.help:
+            action.help = action.help + " (default: %(default)s)"
+
+
 def parse_args():
     p = argparse.ArgumentParser(description="kitchen_sink HMM homolog search")
     p.add_argument("--searchdb", required=True, help="FASTA, unaligned aa sequences to search")
@@ -66,6 +82,7 @@ def parse_args():
     p.add_argument("--blast-dir", help="directory containing BLAST+ executables")
     p.add_argument("--mcl", help="mcl executable")
     p.add_argument("--recheck-deps", action="store_true", help="rerun the dependency test")
+    add_defaults_to_help(p)
     args = p.parse_args()
 
     if not args.seed_seqs and not args.msas and not args.hmms:
