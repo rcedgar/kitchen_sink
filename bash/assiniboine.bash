@@ -1,7 +1,10 @@
 #!/bin/bash
 # Run kitchen_sink on 8 assiniboine families against ROD_v1.1.
-# All 8 families run concurrently; output in ../assiniboine/FAMILY_output,
+# Families run concurrently; output in ../assiniboine/FAMILY_output,
 # stderr/stdout in ../assiniboine/FAMILY.stderr. Run from the bash/ directory.
+#
+# Usage: bash assiniboine.bash [FAMILY ...]   (default: all 8 families)
+# Giving families reruns only those, leaving other runs untouched.
 set -euo pipefail
 
 SEEDS_DIR=~/rce_assiniboine/vle_genbank_plus_lit_pctid90
@@ -9,34 +12,56 @@ HMMS_SRC=~/rce_assiniboine/hmms
 SEARCHDB=~/rce_assiniboine/big_output/ROD_v1.1_all_reorf_fixed_labels.faa
 OUT=../assiniboine
 
-# Per-family copies of the input MSAs and HMMs, so that each run sees only its own files.
-mkdir -p $OUT/inputs
-for fam in obelisk ribozy ambi; do
-	rm -rf $OUT/inputs/$fam
-	mkdir -p $OUT/inputs/$fam/msas $OUT/inputs/$fam/hmms
-done
-cp $HMMS_SRC/Oblin1_v250407.fa                 $OUT/inputs/obelisk/msas/
-cp $HMMS_SRC/Oblin1_v250407.hmm                $OUT/inputs/obelisk/hmms/
-cp $HMMS_SRC/Oblin2_v221107.hmm                $OUT/inputs/obelisk/hmms/
-cp $HMMS_SRC/dAg_v210114.fa                    $OUT/inputs/ribozy/msas/
-cp $HMMS_SRC/dAg_hmms_v1-2026-12-02.hmm        $OUT/inputs/ribozy/hmms/
-cp $HMMS_SRC/AmRdRp_chong.fa                   $OUT/inputs/ambi/msas/
-cp $HMMS_SRC/AmRdRp_chong.hmm                  $OUT/inputs/ambi/hmms/
-
-# Seed files have several ORFs per genome under one label; make labels unique.
-for fam in obelisk ribozy mito ambi avsun pospi uncvir uncsat; do
-	mkdir -p $OUT/inputs/$fam
-	python3 ../py/relabel_orfs.py $SEEDS_DIR/$fam.combined_orfs.pctid90.faa $OUT/inputs/$fam/seeds.faa
-done
-
-# Dependency test once, so concurrent runs do not race on dependency_test_output/.
-python3 ../py/kitchen_sink.py --recheck-deps
+ALL_FAMILIES="obelisk ribozy mito ambi avsun pospi uncvir uncsat"
+if [ $# -gt 0 ]; then
+	FAMILIES="$*"
+else
+	FAMILIES=$ALL_FAMILIES
+fi
 
 # hmmsearch/jackhmmer use at most 32 CPUs, so run families concurrently.
 # Large families 24 threads each (96), small families 8 each (32), total 128.
+threads_for() {
+	case $1 in
+		obelisk|ribozy|mito|ambi) echo 24 ;;
+		*) echo 8 ;;
+	esac
+}
+
+# Per-family input directory, so that each run sees only its own files.
+setup_family() {
+	fam=$1
+	d=$OUT/inputs/$fam
+	rm -rf $d
+	mkdir -p $d
+
+	# Seed files have several ORFs per genome under one label; make labels unique.
+	python3 ../py/relabel_orfs.py $SEEDS_DIR/$fam.combined_orfs.pctid90.faa $d/seeds.faa
+
+	case $fam in
+		obelisk)
+			mkdir -p $d/msas $d/hmms
+			# Source MSA starts with a stray 'z' before the first '>'.
+			sed '1s/^z>/>/' $HMMS_SRC/Oblin1_v250407.fa > $d/msas/Oblin1_v250407.fa
+			cp $HMMS_SRC/Oblin1_v250407.hmm $d/hmms/
+			cp $HMMS_SRC/Oblin2_v221107.hmm $d/hmms/
+			;;
+		ribozy)
+			mkdir -p $d/msas $d/hmms
+			cp $HMMS_SRC/dAg_v210114.fa $d/msas/
+			cp $HMMS_SRC/dAg_hmms_v1-2026-12-02.hmm $d/hmms/
+			;;
+		ambi)
+			mkdir -p $d/msas $d/hmms
+			cp $HMMS_SRC/AmRdRp_chong.fa $d/msas/
+			cp $HMMS_SRC/AmRdRp_chong.hmm $d/hmms/
+			;;
+	esac
+}
+
 run_family() {
 	fam=$1
-	threads=$2
+	threads=$(threads_for $fam)
 	opts=""
 	if [ -d $OUT/inputs/$fam/msas ]; then
 		opts="--msas $OUT/inputs/$fam/msas --hmms $OUT/inputs/$fam/hmms"
@@ -54,11 +79,19 @@ run_family() {
 	echo "$(date '+%F %T') $fam finished, exit status $status" >> $OUT/status.txt
 }
 
-rm -f $OUT/status.txt
-for fam in obelisk ribozy mito ambi; do
-	run_family $fam 24 &
+mkdir -p $OUT/inputs
+for fam in $FAMILIES; do
+	setup_family $fam
 done
-for fam in avsun pospi uncvir uncsat; do
-	run_family $fam 8 &
+
+# Dependency test once, so concurrent runs do not race on dependency_test_output/.
+# Skipped when rerunning selected families, since other runs may be reading it.
+if [ "$FAMILIES" = "$ALL_FAMILIES" ]; then
+	rm -f $OUT/status.txt
+	python3 ../py/kitchen_sink.py --recheck-deps
+fi
+
+for fam in $FAMILIES; do
+	run_family $fam &
 done
 wait
