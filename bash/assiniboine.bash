@@ -5,6 +5,8 @@
 #
 # Usage: bash assiniboine.bash [FAMILY ...]   (default: all 8 families)
 # Giving families reruns only those, leaving other runs untouched.
+# RESUME=1 bash assiniboine.bash FAMILY ...   continues interrupted runs with
+# kitchen_sink --resume, keeping inputs and finished phases.
 set -euo pipefail
 
 SEEDS_DIR=~/rce_assiniboine/vle_genbank_plus_lit_pctid90
@@ -72,7 +74,11 @@ run_family() {
 	if [ $fam = obelisk ]; then
 		opts="$opts --no-jack"
 	fi
-	rm -rf $OUT/${fam}_output
+	if [ $RESUME = 1 ]; then
+		opts="$opts --resume"
+	else
+		rm -rf $OUT/${fam}_output $OUT/$fam.stderr
+	fi
 	status=0
 	python3 ../py/kitchen_sink.py \
 		--searchdb $SEARCHDB \
@@ -81,14 +87,17 @@ run_family() {
 		--libname ${fam}_ \
 		--threads $threads \
 		--output-dir $OUT/${fam}_output \
-		> $OUT/$fam.stderr 2>&1 || status=$?
+		>> $OUT/$fam.stderr 2>&1 || status=$?
 	echo "$(date '+%F %T') $fam finished, exit status $status" >> $OUT/status.txt
 }
 
+RESUME=${RESUME:-0}
 mkdir -p $OUT/inputs
-for fam in $FAMILIES; do
-	setup_family $fam
-done
+if [ $RESUME = 0 ]; then
+	for fam in $FAMILIES; do
+		setup_family $fam
+	done
+fi
 
 # Dependency test once, so concurrent runs do not race on dependency_test_output/.
 # Skipped when rerunning selected families, since other runs may be reading it.
