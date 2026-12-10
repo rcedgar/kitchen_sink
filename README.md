@@ -5,7 +5,7 @@ kitchen_sink throws the "kitchen sink" at HMM-based homolog recognition, pushing
 Starting from trusted sequences, MSAs and/or HMMs, it does the following:
 1. Recruits candidates from a search database at a permissive E-value.
 2. Repeatedly carves the largest 50%-identity group out of the candidate pool and builds an HMM for it.
-3. Clusters leftover candidates with blastp + MCL, and runs jackhmmer on any confident singletons that remain.
+3. Clusters leftover candidates with blastp + MCL, and runs jackhmmer on any confident singletons that remain. A DIAMOND prefilter skips jackhmmer for singletons with no DIAMOND hit to another searchdb sequence.
 4. Builds HMMs for accessory domains found only in subgroups.
 5. Assigns every hit to its best HMM.
 
@@ -21,6 +21,8 @@ python3 py/kitchen_sink.py \
     --hmms DIR              # pre-built HMMs (*.hmm)
     --output-dir DIR        # required; must be empty or not exist
     [--libname PREFIX]      # prefix for all HMM names, e.g. Obelisk_
+    [--no-jack]             # skip jackhmmer on singletons
+    [--diamond-effort E]    # jackhmmer prefilter sensitivity, default very-sensitive; off = no prefilter
     [--threads N] [--resume] [tuning options, see --help]
 ```
 
@@ -39,6 +41,7 @@ Input must be amino acid. Sequences from `--seed-seqs` and `--msas` are trusted,
 | HMMER 3.x | `hmmbuild` `hmmsearch` `hmmalign` `jackhmmer` | `--hmmer-dir` |
 | BLAST+ | `makeblastdb` `blastp` | `--blast-dir` |
 | mcl | `mcl` | `--mcl` |
+| DIAMOND v2 | `diamond` | `--diamond` |
 
 Python 3, core library only.
 

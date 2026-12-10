@@ -30,6 +30,7 @@ How to fix: install the missing tool and put it on PATH, or give its location:
   --hmmer-dir DIR    directory with hmmbuild, hmmsearch, hmmalign, jackhmmer (HMMER 3.x)
   --blast-dir DIR    directory with makeblastdb, blastp (BLAST+)
   --mcl PATH         mcl
+  --diamond PATH     diamond (DIAMOND v2)
 Then rerun with --recheck-deps.
 """
 
@@ -45,6 +46,8 @@ def version_of(name):
         cmd = [exe, "-version"]
     elif name == "mcl":
         cmd = [exe, "--version"]
+    elif name == "diamond":
+        cmd = [exe, "version"]
     else:
         cmd = [exe, "-h"]
     cmd = ks_run.command_prefix(exe) + cmd[1:]
@@ -118,6 +121,11 @@ def run_dependency_test():
             f.write("%s\t%s\t%.1f\n" % (q, s, score))
     f.close()
     ks_tools.run_mcl(abc, 2.0, os.path.join(d, "clusters.txt"), "deps")
+    ks_tools.diamond_makedb(db, os.path.join(d, "searchdb"), "deps")
+    with_hit = ks_tools.diamond_search(seeds, os.path.join(d, "searchdb"), "very-sensitive",
+                                       1e-2, os.path.join(d, "diamond.tsv"), "deps")
+    if len(with_hit) == 0:
+        fail("diamond found no hits in the dependency test data")
 
     for name in ks_run.TOOLS:
         f = open(os.path.join(OUT_DIR, name + ".version"), "w")
@@ -151,8 +159,10 @@ def main():
     p.add_argument("--hmmer-dir")
     p.add_argument("--blast-dir")
     p.add_argument("--mcl")
+    p.add_argument("--diamond")
     args = p.parse_args()
-    ks_run.set_tool_paths(args.muscle, args.usearch, args.hmmer_dir, args.blast_dir, args.mcl)
+    ks_run.set_tool_paths(args.muscle, args.usearch, args.hmmer_dir, args.blast_dir, args.mcl,
+                          args.diamond)
     ks_tools.THREADS = 4
     run_dependency_test()
 

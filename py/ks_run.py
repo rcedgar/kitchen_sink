@@ -20,6 +20,7 @@ TOOLS = {
     "makeblastdb": "makeblastdb",
     "blastp": "blastp",
     "mcl": "mcl",
+    "diamond": "diamond",
 }
 
 
@@ -29,7 +30,8 @@ def init_logging(log_dir):
     os.makedirs(log_dir, exist_ok=True)
 
 
-def set_tool_paths(muscle=None, usearch=None, hmmer_dir=None, blast_dir=None, mcl=None):
+def set_tool_paths(muscle=None, usearch=None, hmmer_dir=None, blast_dir=None, mcl=None,
+                   diamond=None):
     if muscle:
         TOOLS["muscle"] = muscle
     if usearch:
@@ -42,6 +44,8 @@ def set_tool_paths(muscle=None, usearch=None, hmmer_dir=None, blast_dir=None, mc
             TOOLS[name] = os.path.join(blast_dir, name)
     if mcl:
         TOOLS["mcl"] = mcl
+    if diamond:
+        TOOLS["diamond"] = diamond
 
 
 def tool(name):

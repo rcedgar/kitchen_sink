@@ -68,6 +68,15 @@ def parse_args():
     p.add_argument("--mcl-inflation", type=float, default=2.0)
     p.add_argument("--jack-iters", type=int, default=5)
     p.add_argument("--jack-evalue", type=float, default=1e-3)
+    p.add_argument("--no-jack", action="store_true",
+                   help="skip jackhmmer on singletons left after MCL")
+    p.add_argument("--diamond-effort", default="very-sensitive",
+                   choices=ks_tools.DIAMOND_EFFORTS + ["off"],
+                   help="DIAMOND sensitivity for the jackhmmer prefilter: only singletons "
+                   "with a DIAMOND hit to another searchdb sequence get jackhmmer; "
+                   "off runs jackhmmer on all singletons")
+    p.add_argument("--diamond-evalue", type=float, default=1e-2,
+                   help="E-value for the DIAMOND prefilter")
     p.add_argument("--jack-weak-seeds", action="store_true",
                    help="also run jackhmmer on weak seeds (off by default)")
     p.add_argument("--min-subgroup-seqs", type=int, default=5)
@@ -81,6 +90,7 @@ def parse_args():
     p.add_argument("--hmmer-dir", help="directory containing HMMER executables")
     p.add_argument("--blast-dir", help="directory containing BLAST+ executables")
     p.add_argument("--mcl", help="mcl executable")
+    p.add_argument("--diamond", help="diamond executable")
     p.add_argument("--recheck-deps", action="store_true",
                    help="rerun the dependency test; --searchdb and --output-dir are "
                    "not needed, if omitted kitchen_sink exits after the test")
@@ -126,7 +136,8 @@ def main():
     args = parse_args()
     if not args.deps_only:
         check_inputs(args)
-    ks_run.set_tool_paths(args.muscle, args.usearch, args.hmmer_dir, args.blast_dir, args.mcl)
+    ks_run.set_tool_paths(args.muscle, args.usearch, args.hmmer_dir, args.blast_dir, args.mcl,
+                          args.diamond)
     ks_tools.THREADS = args.threads
 
     if args.recheck_deps or not os.path.exists(ks_deps.OK_PATH):

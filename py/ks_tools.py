@@ -110,6 +110,34 @@ def blast_all_vs_all(in_faa, db_prefix, evalue, out_tsv, step):
     return ks_parse.read_blast_tab(out_tsv)
 
 
+# Values allowed for --diamond-effort, each is a DIAMOND sensitivity flag.
+DIAMOND_EFFORTS = ["fast", "mid-sensitive", "sensitive", "more-sensitive",
+                   "very-sensitive", "ultra-sensitive"]
+
+
+def diamond_makedb(in_faa, db_prefix, step):
+    run([tool("diamond"), "makedb", "--in", in_faa, "--db", db_prefix,
+         "--threads", THREADS, "--quiet"], step)
+
+
+def diamond_search(query_faa, db_prefix, effort, evalue, out_tsv, step):
+    """DIAMOND blastp. Returns the set of query labels with a hit to some other label."""
+    run([tool("diamond"), "blastp", "--query", query_faa, "--db", db_prefix,
+         "--" + effort, "--evalue", evalue, "--max-target-seqs", 5,
+         "--outfmt", 6, "qseqid", "sseqid", "evalue", "bitscore",
+         "--threads", THREADS, "--out", out_tsv, "--quiet"], step)
+    found = set()
+    f = open(out_tsv)
+    for line in f:
+        fields = line.rstrip("\n").split("\t")
+        if len(fields) < 2:
+            continue
+        if fields[0] != fields[1]:
+            found.add(fields[0])
+    f.close()
+    return found
+
+
 def run_mcl(abc_path, inflation, out_path, step):
     run([tool("mcl"), abc_path, "--abc", "-I", inflation, "-o", out_path,
          "-te", min(THREADS, 32)], step)

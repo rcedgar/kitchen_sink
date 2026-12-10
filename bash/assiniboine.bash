@@ -66,6 +66,10 @@ run_family() {
 	if [ -d $OUT/inputs/$fam/msas ]; then
 		opts="--msas $OUT/inputs/$fam/msas --hmms $OUT/inputs/$fam/hmms"
 	fi
+	# Too many singletons in obelisk for jackhmmer within a day.
+	if [ $fam = obelisk ]; then
+		opts="$opts --no-jack"
+	fi
 	rm -rf $OUT/${fam}_output
 	status=0
 	python3 ../py/kitchen_sink.py \

@@ -523,10 +523,32 @@ def phase_jack(state, params):
     work = path(state, "work", "jack")
     seeds = ks_fasta.read_fasta(os.path.join(work, "jack_seeds.faa"))
     searchdb_faa = path(state, "work", "input", "searchdb.faa")
-    info("jack: %d jackhmmer runs" % len(seeds))
+    if params["no_jack"]:
+        for label, seq in seeds:
+            set_fate(state, label, "jackhmmer_off")
+        state["stats"]["jack_kept"] = 0
+        info("jack: skipped (--no-jack), %d singletons" % len(seeds))
+        return
+
+    # Prefilter: jackhmmer only seeds with a DIAMOND hit to another searchdb sequence.
+    with_hit = None
+    if params["diamond_effort"] != "off" and len(seeds) > 0:
+        db_prefix = os.path.join(work, "searchdb")
+        ks_tools.diamond_makedb(searchdb_faa, db_prefix, "jack")
+        with_hit = ks_tools.diamond_search(os.path.join(work, "jack_seeds.faa"), db_prefix,
+                                           params["diamond_effort"], params["diamond_evalue"],
+                                           os.path.join(work, "diamond.tsv"), "jack")
+        info("jack: %d of %d singletons have a DIAMOND --%s hit"
+             % (len(with_hit), len(seeds), params["diamond_effort"]))
+        state["stats"]["jack_diamond_hits"] = len(with_hit)
+
+    info("jack: up to %d jackhmmer runs" % len(seeds))
     k = 0
     for i in range(len(seeds)):
         label, seq = seeds[i]
+        if with_hit is not None and label not in with_hit:
+            set_fate(state, label, "jackhmmer_no_diamond_hit")
+            continue
         seed_is_weak = is_weak(state, params, [label])
         if seed_is_weak and not params["jack_weak_seeds"]:
             warn("weak_skipped jackhmmer seed %s: weak seeds need --jack-weak-seeds" % label)
