@@ -23,6 +23,12 @@ cp $HMMS_SRC/dAg_hmms_v1-2026-12-02.hmm        $OUT/inputs/ribozy/hmms/
 cp $HMMS_SRC/AmRdRp_chong.fa                   $OUT/inputs/ambi/msas/
 cp $HMMS_SRC/AmRdRp_chong.hmm                  $OUT/inputs/ambi/hmms/
 
+# Seed files have several ORFs per genome under one label; make labels unique.
+for fam in obelisk ribozy mito ambi avsun pospi uncvir uncsat; do
+	mkdir -p $OUT/inputs/$fam
+	python3 ../py/relabel_orfs.py $SEEDS_DIR/$fam.combined_orfs.pctid90.faa $OUT/inputs/$fam/seeds.faa
+done
+
 # Dependency test once, so concurrent runs do not race on dependency_test_output/.
 python3 ../py/kitchen_sink.py --recheck-deps
 
@@ -32,14 +38,14 @@ run_family() {
 	fam=$1
 	threads=$2
 	opts=""
-	if [ -d $OUT/inputs/$fam ]; then
+	if [ -d $OUT/inputs/$fam/msas ]; then
 		opts="--msas $OUT/inputs/$fam/msas --hmms $OUT/inputs/$fam/hmms"
 	fi
 	rm -rf $OUT/${fam}_output
 	status=0
 	python3 ../py/kitchen_sink.py \
 		--searchdb $SEARCHDB \
-		--seed-seqs $SEEDS_DIR/$fam.combined_orfs.pctid90.faa \
+		--seed-seqs $OUT/inputs/$fam/seeds.faa \
 		$opts \
 		--libname ${fam}_ \
 		--threads $threads \
