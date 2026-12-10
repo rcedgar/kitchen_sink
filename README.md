@@ -22,6 +22,7 @@ python3 py/kitchen_sink.py \
     --output-dir DIR        # required; must be empty or not exist
     [--libname PREFIX]      # prefix for all HMM names, e.g. Obelisk_
     [--no-jack]             # skip jackhmmer on singletons
+    [--jack-jobs N]         # concurrent jackhmmer runs, default threads/4
     [--diamond-effort E]    # jackhmmer prefilter sensitivity, default very-sensitive; off = no prefilter
     [--threads N] [--resume] [tuning options, see --help]
 ```

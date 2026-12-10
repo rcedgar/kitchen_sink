@@ -68,6 +68,9 @@ def parse_args():
     p.add_argument("--mcl-inflation", type=float, default=2.0)
     p.add_argument("--jack-iters", type=int, default=5)
     p.add_argument("--jack-evalue", type=float, default=1e-3)
+    p.add_argument("--jack-jobs", type=int, default=0,
+                   help="jackhmmer runs at a time, each with threads/jobs CPUs "
+                   "(default: threads/4)")
     p.add_argument("--no-jack", action="store_true",
                    help="skip jackhmmer on singletons left after MCL")
     p.add_argument("--diamond-effort", default="very-sensitive",

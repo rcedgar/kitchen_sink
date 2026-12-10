@@ -19,12 +19,14 @@ else
 	FAMILIES=$ALL_FAMILIES
 fi
 
-# hmmsearch/jackhmmer use at most 32 CPUs, so run families concurrently.
-# Large families 24 threads each (96), small families 8 each (32), total 128.
+# Families run concurrently, 128 threads in total. jackhmmer runs threads/4
+# jobs at a time, so families with the most singletons get the most threads.
 threads_for() {
 	case $1 in
-		obelisk|ribozy|mito|ambi) echo 24 ;;
-		*) echo 8 ;;
+		ribozy) echo 40 ;;
+		obelisk|mito) echo 24 ;;
+		ambi) echo 16 ;;
+		*) echo 6 ;;
 	esac
 }
 

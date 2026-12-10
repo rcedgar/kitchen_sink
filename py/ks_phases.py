@@ -5,6 +5,7 @@ paths, counters and small tables; it is saved to work/state.json after each
 phase so that a run can be resumed. params is a dict of option values.
 """
 
+import concurrent.futures
 import math
 import os
 import re
@@ -519,6 +520,31 @@ def phase_mcl(state, params):
 # Phase 4 - jackhmmer
 # ---------------------------------------------------------------------------
 
+def jack_one_seed(state, params, work, searchdb_faa, i, record, cpus):
+    """jackhmmer one seed, then check whether its HMM finds anything but the seed.
+
+    Runs in a worker thread, so it must not change state.
+    Returns (i, final_hmm or None, found_other).
+    """
+    label, seq = record
+    query_faa = os.path.join(work, "query%d.faa" % i)
+    ks_fasta.write_fasta(query_faa, [(label, seq)])
+    chk_prefix = os.path.join(work, "query%d" % i)
+    final_hmm = ks_tools.jackhmmer(query_faa, searchdb_faa, params["jack_iters"],
+                                   params["jack_evalue"], state["dbsize"], chk_prefix,
+                                   os.path.join(work, "query%d.domtbl" % i), "jack", cpus)
+    if final_hmm is None:
+        return i, None, False
+    rows = ks_tools.search(final_hmm, searchdb_faa, params["jack_evalue"], state["dbsize"],
+                           os.path.join(work, "query%d_check.domtbl" % i), "jack", cpus)
+    found_other = False
+    for row in rows:
+        if row["target"] != label:
+            found_other = True
+            break
+    return i, final_hmm, found_other
+
+
 def phase_jack(state, params):
     work = path(state, "work", "jack")
     seeds = ks_fasta.read_fasta(os.path.join(work, "jack_seeds.faa"))
@@ -542,39 +568,54 @@ def phase_jack(state, params):
              % (len(with_hit), len(seeds), params["diamond_effort"]))
         state["stats"]["jack_diamond_hits"] = len(with_hit)
 
-    info("jack: up to %d jackhmmer runs" % len(seeds))
-    k = 0
+    # Decide which seeds get jackhmmer. Weak seeds subject to the weak-HMM cap
+    # are run too; the cap is applied below in seed order, as in a serial run.
+    to_run = []
     for i in range(len(seeds)):
         label, seq = seeds[i]
         if with_hit is not None and label not in with_hit:
             set_fate(state, label, "jackhmmer_no_diamond_hit")
             continue
-        seed_is_weak = is_weak(state, params, [label])
-        if seed_is_weak and not params["jack_weak_seeds"]:
+        if is_weak(state, params, [label]) and not params["jack_weak_seeds"]:
             warn("weak_skipped jackhmmer seed %s: weak seeds need --jack-weak-seeds" % label)
             set_fate(state, label, "weak_skipped:jackhmmer")
             continue
+        to_run.append(i)
+
+    # Run jackhmmer jobs concurrently; HMMER gains little beyond a few threads per job.
+    jobs = params["jack_jobs"]
+    if jobs < 1:
+        jobs = max(1, params["threads"] // 4)
+    cpus = max(1, params["threads"] // jobs)
+    info("jack: %d jackhmmer runs, %d at a time with %d CPUs each" % (len(to_run), jobs, cpus))
+    results = {}
+    pool = concurrent.futures.ThreadPoolExecutor(max_workers=jobs)
+    futures = []
+    for i in to_run:
+        futures.append(pool.submit(jack_one_seed, state, params, work, searchdb_faa,
+                                   i, seeds[i], cpus))
+    n_done = 0
+    for future in concurrent.futures.as_completed(futures):
+        i, final_hmm, found_other = future.result()
+        results[i] = (final_hmm, found_other)
+        n_done += 1
+        if n_done % 100 == 0:
+            info("jack: %d of %d jackhmmer runs done" % (n_done, len(to_run)))
+    pool.shutdown()
+
+    # Apply results in seed order so HMM names and the weak cap match a serial run.
+    k = 0
+    for i in to_run:
+        label, seq = seeds[i]
+        final_hmm, found_other = results[i]
+        seed_is_weak = is_weak(state, params, [label])
         if seed_is_weak and state["weak_hmms"] >= params["max_weak_hmms"]:
             warn("weak_skipped jackhmmer seed %s: weak-HMM cap reached" % label)
             set_fate(state, label, "weak_skipped:jackhmmer_cap")
             continue
-        query_faa = os.path.join(work, "query%d.faa" % i)
-        ks_fasta.write_fasta(query_faa, [(label, seq)])
-        chk_prefix = os.path.join(work, "query%d" % i)
-        final_hmm = ks_tools.jackhmmer(query_faa, searchdb_faa, params["jack_iters"],
-                                       params["jack_evalue"], state["dbsize"], chk_prefix,
-                                       os.path.join(work, "query%d.domtbl" % i), "jack")
         if final_hmm is None:
             set_fate(state, label, "jackhmmer_no_checkpoint")
             continue
-        # Keep the HMM only if it finds something other than its own query.
-        rows = ks_tools.search(final_hmm, searchdb_faa, params["jack_evalue"], state["dbsize"],
-                               os.path.join(work, "query%d_check.domtbl" % i), "jack")
-        found_other = False
-        for row in rows:
-            if row["target"] != label:
-                found_other = True
-                break
         if not found_other:
             set_fate(state, label, "jackhmmer_found_only_itself")
             continue

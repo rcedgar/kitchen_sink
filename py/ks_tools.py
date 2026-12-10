@@ -73,10 +73,12 @@ def build_hmm(in_afa, name, out_hmm, step):
          out_hmm, in_afa], step)
 
 
-def search(hmm_path, db_faa, evalue, dbsize, domtbl_path, step):
+def search(hmm_path, db_faa, evalue, dbsize, domtbl_path, step, cpus=None):
     """hmmsearch with -Z dbsize. Returns parsed domtbl rows."""
+    if cpus is None:
+        cpus = hmmer_cpus()
     run([tool("hmmsearch"), "-Z", dbsize, "-E", evalue, "--domE", evalue,
-         "--domtblout", domtbl_path, "--noali", "--cpu", hmmer_cpus(),
+         "--domtblout", domtbl_path, "--noali", "--cpu", cpus,
          hmm_path, db_faa], step, stdout_path=os.devnull)
     return ks_parse.read_domtbl(domtbl_path)
 
@@ -86,12 +88,15 @@ def hmmalign(hmm_path, in_faa, out_a2m, step):
          hmm_path, in_faa], step)
 
 
-def jackhmmer(query_faa, db_faa, iters, evalue, dbsize, chk_prefix, domtbl_path, step):
+def jackhmmer(query_faa, db_faa, iters, evalue, dbsize, chk_prefix, domtbl_path, step,
+              cpus=None):
     """Run jackhmmer. Returns path of the last checkpoint HMM, or None."""
+    if cpus is None:
+        cpus = hmmer_cpus()
     run([tool("jackhmmer"), "-N", iters, "-E", evalue, "--incE", evalue,
          "--domE", evalue, "--incdomE", evalue, "-Z", dbsize,
          "--chkhmm", chk_prefix, "--domtblout", domtbl_path, "--noali",
-         "--cpu", hmmer_cpus(), query_faa, db_faa], step, stdout_path=os.devnull)
+         "--cpu", cpus, query_faa, db_faa], step, stdout_path=os.devnull)
     best_path = None
     best_iter = 0
     for path in glob.glob(chk_prefix + "-*.hmm"):
