@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Dependency test: run every external command line once on dependency_test/.
 
+Intermediate files and tool logs go to a temporary directory, which is
+deleted if the test passes and kept for inspection if it fails.
 Writes <tool>.version files and finally OK to dependency_test_output/.
 """
 
@@ -9,6 +11,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 
 import ks_fasta
 import ks_parse
@@ -57,7 +60,10 @@ def version_of(name):
 
 
 def fail(message):
-    sys.stderr.write("\nkitchen_sink dependency test FAILED: " + message + "\n" + HELP + "\n")
+    sys.stderr.write("\nkitchen_sink dependency test FAILED: " + message + "\n")
+    if ks_run.LOG_DIR is not None:
+        sys.stderr.write("Tool logs and working files kept in " + ks_run.LOG_DIR + "\n")
+    sys.stderr.write(HELP + "\n")
     sys.exit(1)
 
 
@@ -72,9 +78,10 @@ def run_dependency_test():
     if os.path.exists(OUT_DIR):
         shutil.rmtree(OUT_DIR)
     os.makedirs(OUT_DIR)
+    d = tempfile.mkdtemp(prefix="kitchen_sink_deps_")
+    sys.stderr.write("Dependency test working files in " + d + "\n")
     saved_log_dir = ks_run.LOG_DIR
-    ks_run.init_logging(OUT_DIR)
-    d = OUT_DIR
+    ks_run.init_logging(d)
 
     seeds = os.path.join(d, "seeds.faa")
     records = []
@@ -113,13 +120,16 @@ def run_dependency_test():
     ks_tools.run_mcl(abc, 2.0, os.path.join(d, "clusters.txt"), "deps")
 
     for name in ks_run.TOOLS:
-        f = open(os.path.join(d, name + ".version"), "w")
+        f = open(os.path.join(OUT_DIR, name + ".version"), "w")
         f.write(version_of(name) + "\n")
         f.close()
     open(OK_PATH, "w").write("OK\n")
     if saved_log_dir is not None:
         ks_run.init_logging(saved_log_dir)
-    sys.stderr.write("Dependency test passed, output in " + OUT_DIR + "\n")
+    else:
+        ks_run.LOG_DIR = None
+    shutil.rmtree(d)
+    sys.stderr.write("Dependency test passed, versions and OK in " + OUT_DIR + "\n")
 
 
 def tool_versions():

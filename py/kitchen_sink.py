@@ -43,11 +43,11 @@ def add_defaults_to_help(parser):
 
 def parse_args():
     p = argparse.ArgumentParser(description="kitchen_sink HMM homolog search")
-    p.add_argument("--searchdb", required=True, help="FASTA, unaligned aa sequences to search")
+    p.add_argument("--searchdb", help="FASTA, unaligned aa sequences to search")
     p.add_argument("--seed-seqs", help="FASTA, unaligned trusted homologs")
     p.add_argument("--msas", help="directory of trusted MSAs (aligned FASTA)")
     p.add_argument("--hmms", help="directory of pre-built HMMs (*.hmm)")
-    p.add_argument("--output-dir", required=True, help="must be empty or not exist")
+    p.add_argument("--output-dir", help="must be empty or not exist")
     p.add_argument("--resume", action="store_true",
                    help="continue an interrupted run in --output-dir")
     p.add_argument("--libname", default="",
@@ -81,18 +81,29 @@ def parse_args():
     p.add_argument("--hmmer-dir", help="directory containing HMMER executables")
     p.add_argument("--blast-dir", help="directory containing BLAST+ executables")
     p.add_argument("--mcl", help="mcl executable")
-    p.add_argument("--recheck-deps", action="store_true", help="rerun the dependency test")
+    p.add_argument("--recheck-deps", action="store_true",
+                   help="rerun the dependency test; --searchdb and --output-dir are "
+                   "not needed, if omitted kitchen_sink exits after the test")
     add_defaults_to_help(p)
     args = p.parse_args()
+    if args.threads < 1:
+        args.threads = 1
 
+    # --recheck-deps on its own: run the dependency test only.
+    args.deps_only = False
+    if args.recheck_deps and not args.searchdb and not args.output_dir:
+        args.deps_only = True
+        return args
+    if not args.searchdb:
+        p.error("--searchdb is required")
+    if not args.output_dir:
+        p.error("--output-dir is required")
     if not args.seed_seqs and not args.msas and not args.hmms:
         p.error("at least one of --seed-seqs, --msas or --hmms is required")
     if args.min_hmm_seqs < 2:
         p.error("--min-hmm-seqs must be >= 2")
     if not re.match(r"^[A-Za-z0-9_.-]*$", args.libname):
         p.error("--libname may only contain letters, digits, '_', '.' and '-'")
-    if args.threads < 1:
-        args.threads = 1
     return args
 
 
@@ -113,12 +124,15 @@ def save_state(state):
 
 def main():
     args = parse_args()
-    check_inputs(args)
+    if not args.deps_only:
+        check_inputs(args)
     ks_run.set_tool_paths(args.muscle, args.usearch, args.hmmer_dir, args.blast_dir, args.mcl)
     ks_tools.THREADS = args.threads
 
     if args.recheck_deps or not os.path.exists(ks_deps.OK_PATH):
         ks_deps.run_dependency_test()
+    if args.deps_only:
+        return
 
     out = args.output_dir
     state_path = os.path.join(out, "work", "state.json")

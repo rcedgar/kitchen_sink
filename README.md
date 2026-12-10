@@ -42,7 +42,7 @@ Input must be amino acid. Sequences from `--seed-seqs` and `--msas` are trusted,
 
 Python 3, core library only.
 
-On first use, every command line is tested on `dependency_test/`, and the result is written to `dependency_test_output/`. Use `--recheck-deps` (or `bash/run_dependency_test.bash`) to run the test again.
+On first use, every command line is tested on `dependency_test/`. Intermediate files go to a temporary directory, which is deleted if the test passes and kept if it fails. Tool versions and an `OK` marker are written to `dependency_test_output/`. Use `--recheck-deps` (or `bash/run_dependency_test.bash`) to run the test again; `kitchen_sink.py --recheck-deps` with no `--searchdb` or `--output-dir` runs only the test and exits.
 
 ## Output
 
