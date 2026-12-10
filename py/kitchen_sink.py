@@ -64,8 +64,10 @@ def parse_args():
     p.add_argument("--max-round0-seqs", type=int, default=500,
                    help="skip the round0 HMM if there are more trusted 90%% representatives")
     p.add_argument("--min-hmm-seqs", type=int, default=2)
-    p.add_argument("--max-rounds", type=int, default=100,
-                   help="maximum number of round HMMs (one per round)")
+    p.add_argument("--max-hmms", type=int, default=100,
+                   help="maximum number of HMMs built from seeds (round, mcl and jack "
+                   "HMMs; input and accessory HMMs not counted). Seeds left when the "
+                   "cap is reached go to stragglers.faa"),
     p.add_argument("--hit-flank", type=int, default=50)
     p.add_argument("--blastp-evalue", type=float, default=1e-3)
     p.add_argument("--mcl-inflation", type=float, default=2.0)

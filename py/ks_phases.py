@@ -103,6 +103,22 @@ def origin_priority(origin):
     return hmm_priority(origin)
 
 
+def built_hmm_count(state):
+    """Number of HMMs built by the pipeline from seeds: round, mcl and jack.
+    Input HMMs (msa_, hmm_) and accessory HMMs are not counted."""
+    n = 0
+    for name in state["library"]:
+        b = base(name)
+        if b.startswith("round") or b.startswith("mcl") or b.startswith("jack"):
+            n += 1
+    return n
+
+
+def hmm_budget(state, params):
+    """How many more HMMs may be built before --max-hmms is reached."""
+    return params["max_hmms"] - built_hmm_count(state)
+
+
 def is_weak(state, params, labels):
     """True if every label has evidence E-value above --weak-evalue."""
     for label in labels:
@@ -387,6 +403,10 @@ def phase_rounds(state, params):
         if len(biggest) < params["min_hmm_seqs"]:
             stop_reason = "largest 50% cluster smaller than --min-hmm-seqs"
             break
+        if hmm_budget(state, params) <= 0:
+            warn("--max-hmms %d reached in rounds" % params["max_hmms"])
+            stop_reason = "--max-hmms reached"
+            break
         big = select(seeds, biggest)
         ks_fasta.write_fasta(os.path.join(work, "round%d_big50.faa" % n), big)
 
@@ -421,10 +441,6 @@ def phase_rounds(state, params):
         next_seeds = remove(seeds, removed)
         ks_fasta.write_fasta(os.path.join(work, "round%d_seeds.faa" % (n + 1)), next_seeds)
         n += 1
-        if n > params["max_rounds"]:
-            warn("--max-rounds %d reached" % params["max_rounds"])
-            stop_reason = "--max-rounds reached"
-            break
 
     last = os.path.join(work, "round%d_seeds.faa" % n)
     state["stats"]["rounds"] = n - 1
@@ -483,6 +499,14 @@ def phase_mcl(state, params):
     work = path(state, "work", "mcl")
     leftover = ks_fasta.read_fasta(path(state, "work", "rounds", "leftover_seeds.faa"))
     jack_seeds_faa = path(state, "work", "jack", "jack_seeds.faa")
+    if hmm_budget(state, params) <= 0:
+        for label, seq in leftover:
+            set_fate(state, label, "hmm_cap:mcl")
+        ks_fasta.write_fasta(jack_seeds_faa, [])
+        state["stats"]["jack_seeds"] = 0
+        info("mcl: skipped, --max-hmms %d reached, %d leftover seeds are stragglers"
+             % (params["max_hmms"], len(leftover)))
+        return
     if len(leftover) < 2:
         ks_fasta.write_fasta(jack_seeds_faa, leftover)
         info("mcl: skipped, %d leftover seeds" % len(leftover))
@@ -500,6 +524,10 @@ def phase_mcl(state, params):
             continue
         for label in members:
             in_cluster.add(label)
+        if hmm_budget(state, params) <= 0:
+            for label in members:
+                set_fate(state, label, "hmm_cap:mcl")
+            continue
         name = lib("mcl%d" % k)
         if not weak_cap_allows(state, params, members, name):
             for label in members:
@@ -514,7 +542,10 @@ def phase_mcl(state, params):
     jack_seeds = []
     for label, seq in leftover:
         if label not in in_cluster and label not in skipped:
-            jack_seeds.append((label, seq))
+            if hmm_budget(state, params) <= 0:
+                set_fate(state, label, "hmm_cap:jack")
+            else:
+                jack_seeds.append((label, seq))
     ks_fasta.write_fasta(jack_seeds_faa, jack_seeds)
     state["stats"]["mcl_edges"] = n_edges
     state["stats"]["mcl_clusters"] = len(clusters)
@@ -596,48 +627,62 @@ def phase_jack(state, params):
         jobs = max(1, params["threads"] // 4)
     cpus = max(1, params["threads"] // jobs)
     info("jack: %d jackhmmer runs, %d at a time with %d CPUs each" % (len(to_run), jobs, cpus))
-    results = {}
-    pool = concurrent.futures.ThreadPoolExecutor(max_workers=jobs)
-    futures = []
-    for i in to_run:
-        futures.append(pool.submit(jack_one_seed, state, params, work, searchdb_faa,
-                                   i, seeds[i], cpus))
-    n_done = 0
-    for future in concurrent.futures.as_completed(futures):
-        i, final_hmm, found_other = future.result()
-        results[i] = (final_hmm, found_other)
-        n_done += 1
-        if n_done % 100 == 0:
-            info("jack: %d of %d jackhmmer runs done" % (n_done, len(to_run)))
-    pool.shutdown()
-
-    # Apply results in seed order so HMM names and the weak cap match a serial run.
+    # Runs go in batches of `jobs`; results are applied in seed order, so HMM
+    # names, the weak cap and the --max-hmms cap match a serial run.
     k = 0
-    for i in to_run:
-        label, seq = seeds[i]
-        final_hmm, found_other = results[i]
-        seed_is_weak = is_weak(state, params, [label])
-        if seed_is_weak and state["weak_hmms"] >= params["max_weak_hmms"]:
-            warn("weak_skipped jackhmmer seed %s: weak-HMM cap reached" % label)
-            set_fate(state, label, "weak_skipped:jackhmmer_cap")
-            continue
-        if final_hmm is None:
-            set_fate(state, label, "jackhmmer_no_checkpoint")
-            continue
-        if not found_other:
-            set_fate(state, label, "jackhmmer_found_only_itself")
-            continue
-        name = lib("jack%d" % k)
-        if seed_is_weak:
-            state["weak_hmms"] += 1
-            state["weak_names"].append(name)
-        text = ks_parse.split_hmm_file(final_hmm)[0][1]
-        f = open(hmm_path(state, name), "w")
-        f.write(ks_parse.rename_hmm_text(text, name))
-        f.close()
-        state["library"].append(name)
-        set_fate(state, label, name + ":seed")
-        k += 1
+    pool = concurrent.futures.ThreadPoolExecutor(max_workers=jobs)
+    n_done = 0
+    pos = 0
+    while pos < len(to_run):
+        if hmm_budget(state, params) <= 0:
+            break
+        batch = to_run[pos:pos + jobs]
+        pos += len(batch)
+        futures = []
+        for i in batch:
+            futures.append(pool.submit(jack_one_seed, state, params, work, searchdb_faa,
+                                       i, seeds[i], cpus))
+        results = {}
+        for future in futures:
+            i, final_hmm, found_other = future.result()
+            results[i] = (final_hmm, found_other)
+        for i in batch:
+            n_done += 1
+            if n_done % 100 == 0:
+                info("jack: %d of %d jackhmmer runs done" % (n_done, len(to_run)))
+            label, seq = seeds[i]
+            final_hmm, found_other = results[i]
+            if hmm_budget(state, params) <= 0:
+                set_fate(state, label, "hmm_cap:jack")
+                continue
+            seed_is_weak = is_weak(state, params, [label])
+            if seed_is_weak and state["weak_hmms"] >= params["max_weak_hmms"]:
+                warn("weak_skipped jackhmmer seed %s: weak-HMM cap reached" % label)
+                set_fate(state, label, "weak_skipped:jackhmmer_cap")
+                continue
+            if final_hmm is None:
+                set_fate(state, label, "jackhmmer_no_checkpoint")
+                continue
+            if not found_other:
+                set_fate(state, label, "jackhmmer_found_only_itself")
+                continue
+            name = lib("jack%d" % k)
+            if seed_is_weak:
+                state["weak_hmms"] += 1
+                state["weak_names"].append(name)
+            text = ks_parse.split_hmm_file(final_hmm)[0][1]
+            f = open(hmm_path(state, name), "w")
+            f.write(ks_parse.rename_hmm_text(text, name))
+            f.close()
+            state["library"].append(name)
+            set_fate(state, label, name + ":seed")
+            k += 1
+    pool.shutdown()
+    for i in to_run[pos:]:
+        set_fate(state, seeds[i][0], "hmm_cap:jack")
+    if pos < len(to_run):
+        warn("--max-hmms %d reached in jack, %d seeds not run" % (params["max_hmms"],
+                                                                  len(to_run) - pos))
     state["stats"]["jack_kept"] = k
     info("jack: %d HMMs kept" % k)
 

@@ -373,8 +373,13 @@ def phase_report(state, params):
     if state["weak_hmms"] >= params["max_weak_hmms"]:
         qc.append(("NOTE", "weak-HMM cap (%d) reached; see weak_skipped in stragglers"
                    % params["max_weak_hmms"]))
-    if stats.get("rounds_stop_reason", "") == "--max-rounds reached":
-        qc.append(("WARNING", "--max-rounds reached, pool not exhausted"))
+    n_capped = 0
+    for label in state["fate"]:
+        if state["fate"][label].startswith("hmm_cap:"):
+            n_capped += 1
+    if n_capped > 0:
+        qc.append(("WARNING", "--max-hmms %d reached, %d seed-pool sequences not used "
+                   "(reason=hmm_cap in stragglers.faa)" % (params["max_hmms"], n_capped)))
 
     no_hits = []
     for name in library:

@@ -23,6 +23,7 @@ python3 py/kitchen_sink.py \
     [--libname PREFIX]      # prefix for all HMM names, e.g. Obelisk_
     [--no-jack]             # skip jackhmmer on singletons
     [--jack-jobs N]         # concurrent jackhmmer runs, default threads/4
+    [--max-hmms N]          # cap on HMMs built from seeds (round+mcl+jack), default 100
     [--diamond-effort E]    # jackhmmer prefilter sensitivity, default very-sensitive; off = no prefilter
     [--threads N] [--resume] [tuning options, see --help]
 ```
@@ -56,7 +57,8 @@ OUTPUTDIR/
     kitchen_sink.faa     full-length sequences, defline annotated origin=;hmm=;kind=;support=;evalue=;target_hmm=;
     summary_report.txt   summary statistics and QC notes for review
     hmm_stats.tsv        per HMM: class, support, length, nseq, searchdb hits, best-HMM count
-    stragglers.faa       seed-pool sequences that ended up in no round/MCL/jackhmmer HMM
+    stragglers.faa       seed-pool sequences that ended up in no round/MCL/jackhmmer HMM,
+                         including those left when --max-hmms is reached (reason=hmm_cap:PHASE)
                          (defline: reason=;evidence=;trusted=;in_output=;)
     hmms/                one NAME.hmm per HMM, library.hmm (all), accessory.hmm
     msas/                seed MSA for each HMM built by the pipeline
